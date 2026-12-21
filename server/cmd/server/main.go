@@ -86,6 +86,7 @@ func newRouter(cfg config.Config, logger *slog.Logger) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
 	mux.Handle("GET /ws", ws.NewEchoHandler(cfg.AllowedOrigins, logger))
+	mux.HandleFunc("GET /debug/ip", handleDebugIP) // TEMPORARY: see debugip.go
 	return mux
 }
 
