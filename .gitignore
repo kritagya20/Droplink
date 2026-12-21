@@ -1,0 +1,11 @@
+# Local-only: docs, editor and Claude settings
+docs/
+.idea/
+.claude/
+CLAUDE.md
+CLAUDE.local.md
+
+# Secrets
+.env
+.env.*
+!.env.example
