@@ -1,0 +1,7 @@
+# Only Go source goes into the image build.
+.env
+.env.*
+*.test
+*.out
+Dockerfile
+.dockerignore
