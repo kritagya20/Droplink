@@ -9,3 +9,7 @@ CLAUDE.local.md
 .env
 .env.*
 !.env.example
+
+# Build output and dependencies
+node_modules/
+web/dist/
