@@ -1,0 +1,14 @@
+# Render Blueprint for the Droplink pairing server.
+# Secrets and per-deploy values are marked sync: false: Render asks for them
+# in the dashboard and never stores them in this file.
+services:
+  - type: web
+    name: droplink-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health
+    envVars:
+      - key: ALLOWED_ORIGINS
+        sync: false
