@@ -13,3 +13,7 @@ CLAUDE.local.md
 # Build output and dependencies
 node_modules/
 web/dist/
+.wrangler/
+
+# macOS
+.DS_Store
