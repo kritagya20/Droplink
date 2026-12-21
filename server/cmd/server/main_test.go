@@ -5,7 +5,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
 
 	"github.com/kritagya20/droplink/server/internal/config"
@@ -25,30 +24,6 @@ func TestHealth(t *testing.T) {
 	}
 	if rec.Body.String() != "ok" {
 		t.Errorf("body = %q, want \"ok\"", rec.Body.String())
-	}
-	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
-		t.Errorf("Cache-Control = %q, want no-store", got)
-	}
-}
-
-// TEMPORARY: remove with debugip.go.
-func TestDebugIPEchoesOnlyTheRequest(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/debug/ip", nil)
-	req.RemoteAddr = "10.0.0.1:1234"
-	req.Header.Set("CF-Connecting-IP", "203.0.113.7")
-	req.Header.Add("X-Forwarded-For", "1.2.3.4, 203.0.113.7")
-
-	rec := httptest.NewRecorder()
-	testRouter().ServeHTTP(rec, req)
-
-	if rec.Code != http.StatusOK {
-		t.Fatalf("status = %d, want 200", rec.Code)
-	}
-	body := rec.Body.String()
-	for _, want := range []string{"10.0.0.1:1234", `["203.0.113.7"]`, `["1.2.3.4, 203.0.113.7"]`, `True-Client-IP:    []`} {
-		if !strings.Contains(body, want) {
-			t.Errorf("body missing %q:\n%s", want, body)
-		}
 	}
 	if got := rec.Header().Get("Cache-Control"); got != "no-store" {
 		t.Errorf("Cache-Control = %q, want no-store", got)
