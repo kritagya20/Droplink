@@ -12,8 +12,11 @@ import (
 
 // Config holds every setting the server needs.
 type Config struct {
-	Port           int
-	AllowedOrigins []string
+	Port            int
+	AllowedOrigins  []string
+	LocalDev        bool
+	NewRoomsEnabled bool
+	Limits          Limits
 }
 
 // ErrNoOrigins means ALLOWED_ORIGINS was missing or empty.
@@ -38,7 +41,48 @@ func load(getenv func(string) string) (Config, error) {
 		return Config{}, err
 	}
 
-	return Config{Port: port, AllowedOrigins: origins}, nil
+	newRooms, err := parseSwitch("NEW_ROOMS_ENABLED", getenv("NEW_ROOMS_ENABLED"))
+	if err != nil {
+		return Config{}, err
+	}
+
+	limits, err := loadLimits(getenv)
+	if err != nil {
+		return Config{}, err
+	}
+
+	return Config{
+		Port:            port,
+		AllowedOrigins:  origins,
+		LocalDev:        allLocal(origins),
+		NewRoomsEnabled: newRooms,
+		Limits:          limits,
+	}, nil
+}
+
+// parseSwitch reads an emergency switch; unset means on, and a typo refuses to start.
+func parseSwitch(name, raw string) (bool, error) {
+	switch raw {
+	case "", "true":
+		return true, nil
+	case "false":
+		return false, nil
+	}
+	return false, fmt.Errorf("%s must be true or false, got %q", name, raw)
+}
+
+// allLocal reports whether every origin is this computer, which only happens in development.
+func allLocal(origins []string) bool {
+	for _, origin := range origins {
+		u, err := url.Parse(origin)
+		if err != nil {
+			return false
+		}
+		if host := u.Hostname(); host != "localhost" && host != "127.0.0.1" && host != "::1" {
+			return false
+		}
+	}
+	return true
 }
 
 // parsePort returns the port, or the default when unset.

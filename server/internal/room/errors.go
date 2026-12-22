@@ -19,6 +19,8 @@ var (
 	// ErrNoJoinRequest means nobody is waiting, or the request lapsed.
 	ErrNoJoinRequest = errors.New("no join request waiting")
 
+	// ErrBadToken means the rejoin token does not belong to a device in this room.
+	ErrBadToken = errors.New("wrong rejoin token")
 	// ErrNotCreator means someone else tried to approve or deny.
 	ErrNotCreator = errors.New("only the creator can do this")
 

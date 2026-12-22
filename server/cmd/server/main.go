@@ -19,6 +19,9 @@ import (
 // shutdownTimeout is how long open connections get to finish on shutdown.
 const shutdownTimeout = 10 * time.Second
 
+// sweepInterval is how often expired rooms are cleared from memory.
+const sweepInterval = time.Minute
+
 // main sets up JSON logging and runs the server.
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -36,9 +39,14 @@ func run(logger *slog.Logger) error {
 		return fmt.Errorf("load config: %w", err)
 	}
 
+	hub, err := ws.NewHub(cfg, logger)
+	if err != nil {
+		return fmt.Errorf("build hub: %w", err)
+	}
+
 	srv := &http.Server{
 		Addr:    fmt.Sprintf(":%d", cfg.Port),
-		Handler: newRouter(cfg, logger),
+		Handler: newRouter(hub),
 		// Every wait has a limit, so slow clients cannot hold the server.
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
@@ -49,6 +57,7 @@ func run(logger *slog.Logger) error {
 	// ctx is cancelled on Ctrl+C or Render's stop signal (SIGTERM).
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go hub.RunSweeper(ctx, sweepInterval)
 
 	// Serve in a goroutine, so this one can wait for the stop signal.
 	serveErr := make(chan error, 1)
@@ -66,6 +75,10 @@ func run(logger *slog.Logger) error {
 
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), shutdownTimeout)
 	defer cancel()
+	// http.Server does not know about open WebSockets, so close those first.
+	if err := hub.Shutdown(shutdownCtx); err != nil {
+		logger.Warn("some connections did not close in time")
+	}
 	if err := srv.Shutdown(shutdownCtx); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return fmt.Errorf("shutdown: %w", err)
 	}
@@ -73,10 +86,10 @@ func run(logger *slog.Logger) error {
 }
 
 // newRouter connects each URL path to its handler.
-func newRouter(cfg config.Config, logger *slog.Logger) http.Handler {
+func newRouter(hub http.Handler) http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", handleHealth)
-	mux.Handle("GET /ws", ws.NewEchoHandler(cfg.AllowedOrigins, logger))
+	mux.Handle("GET /ws", hub)
 	return mux
 }
 

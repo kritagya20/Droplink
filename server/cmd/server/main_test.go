@@ -1,18 +1,13 @@
 package main
 
 import (
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/kritagya20/droplink/server/internal/config"
 )
 
 func testRouter() http.Handler {
-	cfg := config.Config{Port: 8080, AllowedOrigins: []string{"https://droplink.example"}}
-	return newRouter(cfg, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	return newRouter(http.NotFoundHandler())
 }
 
 func TestHealth(t *testing.T) {

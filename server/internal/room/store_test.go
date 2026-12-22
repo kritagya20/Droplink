@@ -2,7 +2,6 @@ package room
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -52,11 +51,21 @@ func newTestStoreWith(t *testing.T, limits Limits) (*Store, *fakeClock) {
 // mustCreate creates a room or stops the test.
 func mustCreate(t *testing.T, s *Store, creator DeviceID) Info {
 	t.Helper()
-	in, err := s.Create(creator)
+	in, _, err := s.Create(creator)
 	if err != nil {
 		t.Fatalf("Create(%q): %v", creator, err)
 	}
 	return in
+}
+
+// waitingID returns the ID of the request waiting in a room, or "".
+func waitingID(t *testing.T, s *Store, code string) string {
+	t.Helper()
+	in, err := s.Find(code)
+	if err != nil {
+		t.Fatalf("Find: %v", err)
+	}
+	return in.RequestID
 }
 
 // pairedRoom creates a room for "alice" and lets "bob" join.
@@ -66,7 +75,7 @@ func pairedRoom(t *testing.T, s *Store) Info {
 	if _, err := s.RequestJoin(in.Code, "bob"); err != nil {
 		t.Fatalf("RequestJoin: %v", err)
 	}
-	in, err := s.Approve(in.Code, "alice")
+	in, _, err := s.Approve(in.Code, "alice", waitingID(t, s, in.Code))
 	if err != nil {
 		t.Fatalf("Approve: %v", err)
 	}
@@ -134,9 +143,12 @@ func TestCreateJoinApprove(t *testing.T) {
 		t.Fatalf("after RequestJoin = %+v", joined)
 	}
 
-	paired, err := s.Approve(in.Code, "alice")
+	paired, token, err := s.Approve(in.Code, "alice", joined.RequestID)
 	if err != nil {
 		t.Fatalf("Approve: %v", err)
+	}
+	if token == "" {
+		t.Fatal("the joiner got no rejoin token")
 	}
 	if !paired.Paired || paired.Joiner != "bob" || paired.Waiting != "" {
 		t.Fatalf("after Approve = %+v", paired)
@@ -195,7 +207,7 @@ func TestCreateGivesUpAfterTooManyTakenCodes(t *testing.T) {
 		t.Fatal(err)
 	}
 	mustCreate(t, s, "alice")
-	_, err = s.Create("carol")
+	_, _, err = s.Create("carol")
 	wantErr(t, err, ErrNoFreeCode)
 }
 
@@ -204,7 +216,7 @@ func TestCreateReportsRandomFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.Create("alice"); err == nil {
+	if _, _, err := s.Create("alice"); err == nil {
 		t.Fatal("want an error when randomness runs out")
 	}
 	if s.Len() != 0 {
@@ -219,7 +231,7 @@ func TestMaxRooms(t *testing.T) {
 
 	mustCreate(t, s, "a")
 	mustCreate(t, s, "b")
-	_, err := s.Create("c")
+	_, _, err := s.Create("c")
 	wantErr(t, err, ErrTooManyRooms)
 
 	// Expired rooms must not count, even before the sweeper runs.
@@ -303,13 +315,14 @@ func TestJoinRequestLapses(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	id := waitingID(t, s, in.Code)
 	clock.Advance(60*time.Second - time.Nanosecond)
 	if got, _ := s.Find(in.Code); got.Waiting != "bob" {
 		t.Fatalf("request gone too early: %+v", got)
 	}
 
 	clock.Advance(time.Nanosecond)
-	_, err := s.Approve(in.Code, "alice")
+	_, _, err := s.Approve(in.Code, "alice", id)
 	wantErr(t, err, ErrNoJoinRequest)
 
 	// A lapsed request is not a refusal, and someone new may ask.
@@ -325,11 +338,12 @@ func TestOnlyCreatorDecides(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	_, err := s.Approve(in.Code, "bob")
+	id := waitingID(t, s, in.Code)
+	_, _, err := s.Approve(in.Code, "bob", id)
 	wantErr(t, err, ErrNotCreator)
-	_, err = s.Deny(in.Code, "eve")
+	_, err = s.Deny(in.Code, "eve", id)
 	wantErr(t, err, ErrNotCreator)
-	_, err = s.Approve(in.Code, "")
+	_, _, err = s.Approve(in.Code, "", id)
 	wantErr(t, err, ErrEmptyDevice)
 }
 
@@ -337,9 +351,9 @@ func TestApproveOrDenyWithNobodyWaiting(t *testing.T) {
 	s, _ := newTestStore(t)
 	in := mustCreate(t, s, "alice")
 
-	_, err := s.Approve(in.Code, "alice")
+	_, _, err := s.Approve(in.Code, "alice", "")
 	wantErr(t, err, ErrNoJoinRequest)
-	_, err = s.Deny(in.Code, "alice")
+	_, err = s.Deny(in.Code, "alice", "")
 	wantErr(t, err, ErrNoJoinRequest)
 }
 
@@ -351,7 +365,7 @@ func TestRoomClosesAfterMaxRefusals(t *testing.T) {
 		if _, err := s.RequestJoin(in.Code, joiner); err != nil {
 			t.Fatalf("request %d: %v", i+1, err)
 		}
-		closed, err := s.Deny(in.Code, "alice")
+		closed, err := s.Deny(in.Code, "alice", waitingID(t, s, in.Code))
 		if err != nil {
 			t.Fatalf("deny %d: %v", i+1, err)
 		}
@@ -474,32 +488,105 @@ func TestRemoveExpired(t *testing.T) {
 	}
 }
 
-func TestSweeperRemovesRoomsAndStops(t *testing.T) {
+// The creator must not let a stranger in by answering a request that has just been replaced.
+func TestApproveOnlyTheRequestThatWasSeen(t *testing.T) {
 	s, clock := newTestStore(t)
-	mustCreate(t, s, "alice")
-	clock.Advance(10 * time.Minute)
+	in := mustCreate(t, s, "alice")
+	bob, err := s.RequestJoin(in.Code, "bob")
+	if err != nil {
+		t.Fatal(err)
+	}
+	clock.Advance(60 * time.Second)
+	stranger, err := s.RequestJoin(in.Code, "stranger")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, err = s.Approve(in.Code, "alice", bob.RequestID)
+	wantErr(t, err, ErrNoJoinRequest)
+	_, err = s.Deny(in.Code, "alice", bob.RequestID)
+	wantErr(t, err, ErrNoJoinRequest)
+	if got := waitingID(t, s, in.Code); got != stranger.RequestID {
+		t.Fatal("the stranger's request should still be waiting")
+	}
+}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		s.RunSweeper(ctx, time.Millisecond)
-		close(done)
-	}()
-
-	deadline := time.Now().Add(5 * time.Second)
-	for s.Len() != 0 {
-		if time.Now().After(deadline) {
-			cancel()
-			t.Fatal("sweeper did not remove the expired room")
+func TestCheckIsThreeDigits(t *testing.T) {
+	for range 200 {
+		check, err := newCheck()
+		if err != nil || len(check) != 3 || strings.Trim(check, "0123456789") != "" {
+			t.Fatalf("check = %q, %v", check, err)
 		}
-		time.Sleep(time.Millisecond)
+	}
+}
+
+func TestRejoin(t *testing.T) {
+	s, clock := newTestStore(t)
+	in, creatorToken, err := s.Create("alice")
+	if err != nil {
+		t.Fatal(err)
+	}
+	in, err = s.RequestJoin(in.Code, "bob")
+	if err != nil {
+		t.Fatal(err)
 	}
 
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("sweeper did not stop after cancel")
+	back, err := s.Rejoin(in.Code, creatorToken, "alice-2")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if back.OldDevice != "alice" || back.Info.Creator != "alice-2" || back.Info.Waiting != "bob" {
+		t.Fatalf("after rejoin = %+v", back)
+	}
+
+	_, _, err = s.Approve(in.Code, "alice", in.RequestID)
+	wantErr(t, err, ErrNotCreator)
+	_, joinerToken, err := s.Approve(in.Code, "alice-2", in.RequestID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	joinerBack, err := s.Rejoin(in.Code, joinerToken, "bob-2")
+	if err != nil || joinerBack.OldDevice != "bob" || joinerBack.Info.Joiner != "bob-2" {
+		t.Fatalf("joiner rejoin = %+v, %v", joinerBack, err)
+	}
+
+	for _, bad := range []string{"", "wrong", creatorToken[:25]} {
+		_, err := s.Rejoin(in.Code, bad, "eve")
+		wantErr(t, err, ErrBadToken)
+	}
+	clock.Advance(30 * time.Minute)
+	_, err = s.Rejoin(in.Code, back.Token, "alice-3")
+	wantErr(t, err, ErrNotFound)
+}
+
+func TestRejoinTokenIsSingleUseOnceConfirmed(t *testing.T) {
+	s, _ := newTestStore(t)
+	in, first, err := s.Create("a1")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The reply was lost, so the device tries again with the token it has.
+	if _, err := s.Rejoin(in.Code, first, "a2"); err != nil {
+		t.Fatal(err)
+	}
+	again, err := s.Rejoin(in.Code, first, "a3")
+	if err != nil {
+		t.Fatalf("a lost reply locked the device out: %v", err)
+	}
+
+	s.ConfirmRejoin(in.Code, "a2")
+	if _, err := s.Rejoin(in.Code, first, "a4"); err != nil {
+		t.Fatal("a replaced connection must not be able to confirm")
+	}
+	again, err = s.Rejoin(in.Code, first, "a5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.ConfirmRejoin(in.Code, "a5")
+	_, err = s.Rejoin(in.Code, first, "thief")
+	wantErr(t, err, ErrBadToken)
+	if _, err := s.Rejoin(in.Code, again.Token, "a6"); err != nil {
+		t.Fatalf("the new token must work: %v", err)
 	}
 }
 
@@ -533,12 +620,12 @@ func TestConcurrentUse(t *testing.T) {
 			creator := DeviceID(fmt.Sprintf("creator-%d", i))
 			joiner := creator + "-joiner"
 
-			in, err := s.Create(creator)
+			in, _, err := s.Create(creator)
 			if err == nil {
-				_, err = s.RequestJoin(in.Code, joiner)
+				in, err = s.RequestJoin(in.Code, joiner)
 			}
 			if err == nil {
-				_, err = s.Approve(in.Code, creator)
+				_, _, err = s.Approve(in.Code, creator, in.RequestID)
 			}
 			if err == nil {
 				_, err = s.Leave(in.Code, joiner)
@@ -577,7 +664,7 @@ func TestMaxRoomsUnderConcurrentCreates(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := s.Create("someone")
+			_, _, err := s.Create("someone")
 			mu.Lock()
 			defer mu.Unlock()
 			switch {
