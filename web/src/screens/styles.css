@@ -1,0 +1,126 @@
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f6f8, #12161a);
+  --card: light-dark(#ffffff, #1c2228);
+  --text: light-dark(#17202a, #e8edf2);
+  --quiet: light-dark(#52606d, #a5b1bd);
+  --line: light-dark(#8793a0, #64717e);
+  --main: light-dark(#0b5cad, #7db8f5);
+  --on-main: light-dark(#ffffff, #0c1a28);
+  --good: light-dark(#1a6b3c, #7fd6a2);
+  --warn: light-dark(#9a3b00, #ffb482);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 1.0625rem/1.5 system-ui, sans-serif;
+}
+
+main {
+  max-width: 28rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.25rem;
+}
+
+h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
+p {
+  margin: 0 0 1rem;
+}
+
+section {
+  margin-bottom: 1rem;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--card);
+}
+
+button,
+input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  margin-top: 0.5rem;
+  cursor: pointer;
+}
+
+button.main {
+  border-color: var(--main);
+  background: var(--main);
+  color: var(--on-main);
+  font-weight: 600;
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+:focus-visible {
+  outline: 3px solid var(--main);
+  outline-offset: 2px;
+}
+
+label {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.code {
+  font: 600 2.25rem/1.2 ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  text-align: center;
+}
+
+.code.small {
+  font-size: 1.5rem;
+}
+
+.qr {
+  display: block;
+  width: 100%;
+  max-width: 16rem;
+  margin: 0 auto 1rem;
+  border-radius: 0.5rem;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0.5rem 0 0;
+  color: var(--quiet);
+  font-size: 0.9375rem;
+}
+
+.good {
+  color: var(--good);
+}
+
+.warn {
+  color: var(--warn);
+}

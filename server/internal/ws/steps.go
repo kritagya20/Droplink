@@ -25,7 +25,7 @@ var allowedAt = map[step][]string{
 	stepStart:   {"create", "join", "rejoin"},
 	stepHosting: {"approve", "deny", "ping", "leave"},
 	stepAsking:  {"ping", "leave"},
-	stepPaired:  {"ping", "leave"},
+	stepPaired:  {"signal", "ping", "leave"},
 }
 
 // dispatch runs a message if the connection's step allows it; the caller holds h.mu.
@@ -72,6 +72,8 @@ func (h *Hub) dispatch(c *client, msg clientMessage) {
 		h.deny(c, msg.RequestID)
 	case "leave":
 		h.leave(c)
+	case "signal":
+		h.signal(c, msg)
 	case "ping":
 		c.send(head("pong"))
 	}
@@ -203,6 +205,19 @@ func (h *Hub) deny(c *client, requestID string) {
 	if closed {
 		h.exit(c)
 		c.fail("room_closed", websocket.StatusNormalClosure)
+	}
+}
+
+// signal passes WebRTC details to the other device without reading or logging them.
+func (h *Hub) signal(c *client, msg clientMessage) {
+	in, err := h.rooms.Find(c.code)
+	if err != nil {
+		h.failRoom(c, err)
+		return
+	}
+	// If the other device is away, the creator starts again when it returns.
+	if peer := h.peer(c.id, in); peer != nil {
+		peer.send(signalMsg{header: head("signal"), Kind: msg.Kind, Data: msg.Data})
 	}
 }
 

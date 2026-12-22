@@ -701,6 +701,57 @@ func TestLogsHoldNothingPrivate(t *testing.T) {
 	}
 }
 
+func TestSignal(t *testing.T) {
+	s := startHub(t, nil)
+	alice, bob, _, _, _ := s.pair(t)
+	const secretText = "a=fingerprint:SECRET <tag> & \u2028 \r\n"
+	for _, kind := range []string{"offer", "answer", "candidate"} {
+		alice.send("signal", "kind", kind, "data", secretText)
+		if got := bob.want("signal"); got["kind"] != kind || got["data"] != secretText {
+			t.Fatalf("forwarded %v", got)
+		}
+	}
+	bob.send("signal", "kind", "answer", "data", "from bob")
+	if got := alice.want("signal"); got["data"] != "from bob" {
+		t.Fatalf("forwarded %v", got)
+	}
+
+	bob.conn.CloseNow()
+	alice.want("peer_status")
+	alice.send("signal", "kind", "offer", "data", "nobody is there")
+	alice.send("ping")
+	alice.want("pong")
+	if strings.Contains(s.logs.String(), "SECRET") {
+		t.Fatal("logs contain WebRTC details")
+	}
+}
+
+func TestSignalOnlyWhenPaired(t *testing.T) {
+	s := startHub(t, nil)
+	alice, bob := s.connect(t, "203.0.113.1"), s.connect(t, "203.0.113.2")
+	alice.send("create")
+	bob.send("join", "code", alice.want("created")["code"].(string))
+	bob.want("join_waiting")
+	alice.want("join_request")
+	bob.send("signal", "kind", "offer", "data", "too early")
+	bob.wantRefused("wrong_step")
+	alice.want("request_ended")
+	alice.send("signal", "kind", "offer", "data", "too early")
+	alice.wantRefused("wrong_step")
+}
+
+// A queue of large messages to a browser that never reads must not grow without end.
+func TestQueueIsCappedByBytes(t *testing.T) {
+	canceled := false
+	c := &client{out: make(chan outgoing, 66), cancel: func() { canceled = true }}
+	for range 66 {
+		c.send(signalMsg{header: head("signal"), Kind: "offer", Data: strings.Repeat("a", maxSignalBytes)})
+	}
+	if !canceled || c.reason != "not_reading" || len(c.out) != 4 {
+		t.Fatalf("canceled %v, reason %q, %d messages queued; want 4", canceled, c.reason, len(c.out))
+	}
+}
+
 // Many pairs at once, some dropping at random moments, must leave nothing behind.
 func TestManyPairsAtOnce(t *testing.T) {
 	s := startHub(t, nil)

@@ -17,6 +17,9 @@ import (
 // writeTimeout limits how long one message may take to send.
 const writeTimeout = 10 * time.Second
 
+// maxQueuedBytes caps memory per browser: a queue full of large signals would otherwise hold 1 MB.
+const maxQueuedBytes = 64 * 1024
+
 // outgoing is a message to send; a closeCode above zero closes the connection after it.
 type outgoing struct {
 	data      []byte
@@ -33,6 +36,7 @@ type client struct {
 	out    chan outgoing
 	quiet  *time.Timer
 	active atomic.Bool
+	queued atomic.Int64
 
 	// hub.mu
 	code         string
@@ -80,12 +84,16 @@ func (c *client) queue(msg any, code websocket.StatusCode) {
 		}
 	}
 	// Never wait here: one slow browser must not hold up everyone else.
-	select {
-	case c.out <- outgoing{data: data, closeCode: code}:
-	default:
-		c.ended, c.reason = true, "not_reading"
-		c.cancel()
+	size := int64(len(data))
+	if c.queued.Add(size) <= maxQueuedBytes {
+		select {
+		case c.out <- outgoing{data: data, closeCode: code}:
+			return
+		default:
+		}
 	}
+	c.ended, c.reason = true, "not_reading"
+	c.cancel()
 }
 
 // writeLoop is the only place that writes messages, so they keep their order.
@@ -99,6 +107,7 @@ func (c *client) writeLoop(ctx context.Context) {
 				writeCtx, cancel := context.WithTimeout(ctx, writeTimeout)
 				err := c.conn.Write(writeCtx, websocket.MessageText, m.data)
 				cancel()
+				c.queued.Add(-int64(len(m.data)))
 				if err != nil {
 					c.cancel()
 					return

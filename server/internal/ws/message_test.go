@@ -19,6 +19,8 @@ func TestParseMessage(t *testing.T) {
 		`{"v":1,"type":"deny","request_id":"` + testSecret + `"}`:                {Type: "deny", RequestID: testSecret},
 		`{"v":1,"type":"rejoin","code":"AB12CD34","token":"` + testSecret + `"}`: {Type: "rejoin", Code: "AB12CD34", Token: testSecret},
 	}
+	atLimit := strings.Repeat("a", maxSignalBytes)
+	good[`{"v":1,"type":"signal","kind":"offer","data":"`+atLimit+`"}`] = clientMessage{Type: "signal", Kind: "offer", Data: atLimit}
 	for text, want := range good {
 		if got, err := parseMessage([]byte(text)); err != nil || got != want {
 			t.Errorf("%s = %+v, %v; want %+v", text, got, err, want)
@@ -33,7 +35,7 @@ func TestParseMessageRefuses(t *testing.T) {
 		"array":                 `[1]`,
 		"null":                  `null`,
 		"unknown type":          `{"v":1,"type":"hack"}`,
-		"later phase type":      `{"v":1,"type":"signal","kind":"offer","data":"x"}`,
+		"later phase type":      `{"v":1,"type":"relay_request"}`,
 		"unknown field":         `{"v":1,"type":"create","admin":"yes"}`,
 		"repeated field":        `{"v":1,"type":"join","type":"create"}`,
 		"repeated code":         `{"v":1,"type":"join","code":"AB12CD34","code":"ZZZZZZZZ"}`,
@@ -53,6 +55,9 @@ func TestParseMessageRefuses(t *testing.T) {
 		"short token":           `{"v":1,"type":"rejoin","code":"AB12CD34","token":"abc"}`,
 		"long request id":       `{"v":1,"type":"approve","request_id":"` + testSecret + `A"}`,
 		"broken utf-8":          "{\"v\":1,\"type\":\"join\",\"code\":\"\xff\"}",
+		"signal without data":   `{"v":1,"type":"signal","kind":"offer","data":""}`,
+		"unknown signal kind":   `{"v":1,"type":"signal","kind":"video","data":"x"}`,
+		"signal over limit":     `{"v":1,"type":"signal","kind":"offer","data":"` + strings.Repeat("a", maxSignalBytes+1) + `"}`,
 		"deep nesting":          strings.Repeat("[", 8000) + strings.Repeat("]", 8000),
 	}
 	for name, text := range bad {
@@ -75,6 +80,7 @@ func FuzzParseMessage(f *testing.F) {
 		`{"v":1,"type":"rejoin","code":"AB12CD34","token":"` + testSecret + `"}`,
 		`{"v":1,"type":"approve","request_id":"` + testSecret + `"}`,
 		`{"v":1,"type":"join","code":"A","code":"B"}`,
+		`{"v":1,"type":"signal","kind":"answer","data":"v=0"}`,
 		`{"v":2,"type":"ping"}`, `[[[`, `{"v":1e0}`, "\xff",
 	} {
 		f.Add([]byte(seed))
@@ -102,7 +108,7 @@ func FuzzParseMessage(f *testing.F) {
 		if len(msg.Code) > maxCodeBytes {
 			t.Fatalf("accepted a %d byte code", len(msg.Code))
 		}
-		for name, got := range map[string]string{"code": msg.Code, "token": msg.Token, "request_id": msg.RequestID} {
+		for name, got := range map[string]string{"code": msg.Code, "token": msg.Token, "request_id": msg.RequestID, "kind": msg.Kind, "data": msg.Data} {
 			if want, _ := plain[name].(string); want != got {
 				t.Fatalf("%s = %q, want %q", name, got, want)
 			}

@@ -15,6 +15,8 @@ const protocolVersion = 1
 const (
 	maxCodeBytes = 32
 	secretLength = 26
+	// maxSignalBytes leaves room for JSON escaping inside MaxMessageBytes.
+	maxSignalBytes = 15_000
 )
 
 var (
@@ -31,7 +33,11 @@ var messageFields = map[string][]string{
 	"deny":    {"request_id"},
 	"leave":   {},
 	"ping":    {},
+	"signal":  {"kind", "data"},
 }
+
+// signalKinds lists the WebRTC details a paired browser may pass on.
+var signalKinds = []string{"offer", "answer", "candidate"}
 
 // clientMessage is one checked message from a browser.
 type clientMessage struct {
@@ -39,6 +45,8 @@ type clientMessage struct {
 	Code      string
 	Token     string
 	RequestID string
+	Kind      string
+	Data      string
 }
 
 // parseMessage accepts only exact, known messages, as docs/protocol.md requires.
@@ -86,7 +94,16 @@ func parseMessage(data []byte) (clientMessage, error) {
 			return clientMessage{}, errBadMessage
 		}
 	}
-	return clientMessage{Type: kind, Code: text["code"], Token: text["token"], RequestID: text["request_id"]}, nil
+	if kind == "signal" {
+		size := len(text["data"])
+		if !slices.Contains(signalKinds, text["kind"]) || size == 0 || size > maxSignalBytes {
+			return clientMessage{}, errBadMessage
+		}
+	}
+	return clientMessage{
+		Type: kind, Code: text["code"], Token: text["token"], RequestID: text["request_id"],
+		Kind: text["kind"], Data: text["data"],
+	}, nil
 }
 
 // readFlatObject reads one JSON object of texts and numbers, refusing repeated names.
@@ -193,6 +210,13 @@ type rejoinedMsg struct {
 type peerStatusMsg struct {
 	header
 	Online bool `json:"online"`
+}
+
+// signalMsg passes on the other device's WebRTC details.
+type signalMsg struct {
+	header
+	Kind string `json:"kind"`
+	Data string `json:"data"`
 }
 
 // errorMsg explains why something was refused.
