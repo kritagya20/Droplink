@@ -1,6 +1,6 @@
-import type { PeerMessage } from "../protocol/peer";
 import { parseCandidate, parseDescription } from "../protocol/peer";
 import type { Role, ServerMessage, SignalKind } from "../protocol/server";
+import { Transfer, type ReceivedFile, type TransferState } from "../transfer/transfer";
 import { newSecret } from "../webrtc/keyCheck";
 import type { Peer, PeerFailure, PeerOptions } from "../webrtc/peerLink";
 import { inviteLink, type Invite } from "./invite";
@@ -11,6 +11,8 @@ const RETRY_MS = 1_000;
 const MAX_ATTEMPTS = 3;
 /** The joiner cannot start an attempt, so this is how long it waits before saying it is stuck. */
 const JOINER_WAIT_MS = 45_000;
+/** Closing at once could lose the last message that is still being sent. */
+const LAST_MESSAGE_MS = 2_000;
 
 /** Someone asking to join. */
 export interface JoinPrompt {
@@ -27,7 +29,7 @@ export type SessionState =
   | { kind: "hosting"; code: string; link: string; expiresAt: number; online: boolean; request: JoinPrompt | null }
   | { kind: "asking"; check: string; expiresAt: number; creatorOnline: boolean }
   | PairedState
-  | { kind: "ended"; reason: string };
+  | { kind: "ended"; reason: string; received: ReceivedFile | null };
 
 export interface PairedState {
   kind: "paired";
@@ -35,7 +37,7 @@ export interface PairedState {
   direct: "connecting" | "connected" | "stuck";
   verified: boolean;
   peerOnline: boolean;
-  tests: { sent: number; delivered: number; received: number };
+  transfer: TransferState;
 }
 
 /** What a session needs from the outside, so tests can replace it. */
@@ -61,6 +63,9 @@ export class Session {
   private peer: Peer | null = null;
   private attempt = 0;
   private failures = 0;
+  /** Sends and receives files; other parts of the app use it through the session. */
+  readonly transfer = new Transfer(() => this.onTransfer());
+  private roomExpired = false;
   private slowTimer: ReturnType<typeof setTimeout> | undefined;
   private directTimer: ReturnType<typeof setTimeout> | undefined;
 
@@ -114,17 +119,11 @@ export class Session {
     this.startAttempt();
   }
 
-  sendTest(): void {
-    if (this.state.kind !== "paired" || this.state.direct !== "connected") return;
-    const tests = { ...this.state.tests, sent: this.state.tests.sent + 1 };
-    this.set({ ...this.state, tests });
-    this.peer?.send({ type: "test", n: tests.sent });
-  }
-
   /** Leaves on purpose, which ends the room for both devices. */
   leave(): void {
     if (this.state.kind !== "ended") this.server.send({ type: "leave" });
     this.cleanUp();
+    this.transfer.reset();
     this.set({ kind: "idle" });
   }
 
@@ -256,6 +255,10 @@ export class Session {
       // The server closes the connection next, and the link then reconnects.
     } else if (code === "room_not_found" && this.seat !== null) {
       this.onServerGone("room_over");
+    } else if (code === "room_expired" && this.state.kind === "paired" && this.transfer.running()) {
+      // The file no longer needs the server, so it may finish; onTransfer ends the session after it.
+      this.roomExpired = true;
+      this.onServerGone(code);
     } else {
       this.end(code);
     }
@@ -291,7 +294,7 @@ export class Session {
       direct: "connecting",
       verified: false,
       peerOnline,
-      tests: { sent: 0, delivered: 0, received: 0 },
+      transfer: this.transfer.state(),
     });
   }
 
@@ -320,6 +323,7 @@ export class Session {
   }
 
   private openPeer(role: Role, attempt: number): void {
+    this.transfer.disconnect();
     this.peer?.close();
     this.attempt = attempt;
     const current = () => this.peer?.attempt === attempt;
@@ -335,7 +339,13 @@ export class Session {
           if (current()) this.onConnected(verified);
         },
         message: (message) => {
-          if (current()) this.onPeerMessage(message);
+          if (current()) this.transfer.onMessage(message);
+        },
+        chunk: (data) => {
+          if (current()) this.transfer.onChunk(data);
+        },
+        drained: () => {
+          if (current()) this.transfer.onDrained();
         },
         failed: (reason) => {
           if (current()) this.onPeerFailed(reason);
@@ -363,29 +373,29 @@ export class Session {
   }
 
   private onConnected(verified: boolean): void {
-    if (this.state.kind !== "paired") return;
+    if (this.state.kind !== "paired" || this.peer === null) return;
     clearTimeout(this.directTimer);
     this.failures = 0;
     this.set({ ...this.state, direct: "connected", verified });
+    this.transfer.connect(this.state.role, this.peer);
   }
 
-  private onPeerMessage(message: Exclude<PeerMessage, { type: "verify" }>): void {
+  private onTransfer(): void {
     if (this.state.kind !== "paired") return;
-    const { tests } = this.state;
-    if (message.type === "test") {
-      this.peer?.send({ type: "test_ok", n: message.n });
-      this.set({ ...this.state, tests: { ...tests, received: tests.received + 1 } });
-    } else if (message.n <= tests.sent) {
-      this.set({ ...this.state, tests: { ...tests, delivered: Math.max(tests.delivered, message.n) } });
+    this.set({ ...this.state, transfer: this.transfer.state() });
+    if (this.roomExpired && !this.transfer.running()) {
+      clearTimeout(this.directTimer);
+      this.directTimer = setTimeout(() => this.end("room_expired"), LAST_MESSAGE_MS);
     }
   }
 
   private onPeerFailed(reason: PeerFailure): void {
     this.peer = null;
+    if (reason === "unreachable") this.transfer.disconnect();
     if (reason !== "unreachable") return this.end(reason);
     if (this.state.kind !== "paired") return;
     // Without the server there is no way to set up a new connection.
-    if (this.seat === null) return this.end("room_over");
+    if (this.seat === null) return this.end(this.roomExpired ? "room_expired" : "room_over");
     if (this.state.role === "joiner") return this.waitForCreator();
     this.failures++;
     this.setDirect(this.failures >= MAX_ATTEMPTS ? "stuck" : "connecting");
@@ -404,10 +414,11 @@ export class Session {
   private end(reason: string): void {
     this.server.send({ type: "leave" });
     this.cleanUp();
-    this.set({ kind: "ended", reason });
+    this.set({ kind: "ended", reason, received: this.transfer.state().received });
   }
 
   private cleanUp(): void {
+    this.transfer.stop();
     clearTimeout(this.slowTimer);
     clearTimeout(this.directTimer);
     this.server.stop();
@@ -417,6 +428,7 @@ export class Session {
     this.seat = null;
     this.secret = null;
     this.rejoining = false;
+    this.roomExpired = false;
     this.attempt = 0;
     this.failures = 0;
   }

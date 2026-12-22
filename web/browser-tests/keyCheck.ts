@@ -32,6 +32,8 @@ async function connect(
           signal,
           connected: (verified) => ended(role, verified ? "verified" : "not verified"),
           message: () => undefined,
+          chunk: () => undefined,
+          drained: () => undefined,
           failed: (reason) => ended(role, reason),
         },
       });

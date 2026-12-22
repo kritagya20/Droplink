@@ -1,4 +1,4 @@
-import { encodeCandidate, parseCandidate, parseDescription, parsePeerMessage, type PeerMessage } from "../protocol/peer";
+import { encodeCandidate, parseCandidate, parseDescription, parsePeerMessage, type FileMessage } from "../protocol/peer";
 import { encode, type Role, type SignalKind } from "../protocol/server";
 import { checkProof, fingerprintOf, makeProof, type Fingerprints } from "./keyCheck";
 
@@ -6,14 +6,19 @@ import { checkProof, fingerprintOf, makeProof, type Fingerprints } from "./keyCh
 const ATTEMPT_MS = 20_000;
 /** How long a connected link may be interrupted; short gaps heal by themselves. */
 const INTERRUPTED_MS = 8_000;
+/** A paused sender continues when this little is left to send. */
+const RESUME_BELOW = 256_000;
 
 export type PeerFailure = "unreachable" | "key_mismatch" | "bad_message";
 
-/** What a link reports back. */
+/** What a link reports back; throwing from message or chunk closes the link. */
 export interface PeerEvents {
   signal(kind: SignalKind, data: string): void;
   connected(verified: boolean): void;
-  message(message: Exclude<PeerMessage, { type: "verify" }>): void;
+  message(message: FileMessage): void;
+  chunk(data: ArrayBuffer): void;
+  /** The send buffer has room again. */
+  drained(): void;
   failed(reason: PeerFailure): void;
 }
 
@@ -30,7 +35,10 @@ export interface Peer {
   readonly attempt: number;
   start(): void;
   receive(kind: SignalKind, data: string): void;
-  send(message: Exclude<PeerMessage, { type: "verify" }>): void;
+  send(message: FileMessage): void;
+  sendChunk(chunk: Uint8Array<ArrayBuffer>): void;
+  /** Bytes still waiting in this browser. */
+  buffered(): number;
   close(): void;
 }
 
@@ -57,6 +65,9 @@ export class PeerLink implements Peer {
     this.connection = createConnection();
     // Both sides agree on the channel in advance, so neither accepts one it does not expect.
     this.channel = this.connection.createDataChannel("droplink", { negotiated: true, id: 0 });
+    this.channel.binaryType = "arraybuffer";
+    this.channel.bufferedAmountLowThreshold = RESUME_BELOW;
+    this.channel.onbufferedamountlow = () => options.events.drained();
 
     this.connection.onicecandidate = ({ candidate }) => {
       if (candidate !== null && candidate.candidate !== "" && this.state !== "closed") {
@@ -99,8 +110,16 @@ export class PeerLink implements Peer {
     });
   }
 
-  send(message: Exclude<PeerMessage, { type: "verify" }>): void {
-    if (this.state === "ready" && this.channel.readyState === "open") this.channel.send(encode(message));
+  send(message: FileMessage): void {
+    if (this.usable()) this.channel.send(encode(message));
+  }
+
+  sendChunk(chunk: Uint8Array<ArrayBuffer>): void {
+    if (this.usable()) this.channel.send(chunk);
+  }
+
+  buffered(): number {
+    return this.channel.bufferedAmount;
   }
 
   close(): void {
@@ -109,6 +128,10 @@ export class PeerLink implements Peer {
     clearTimeout(this.timer);
     this.channel.close();
     this.connection.close();
+  }
+
+  private usable(): boolean {
+    return this.state === "ready" && this.channel.readyState === "open";
   }
 
   /** Runs steps one after another, so a message never overtakes the check before it. */
@@ -145,6 +168,10 @@ export class PeerLink implements Peer {
   }
 
   private async onMessage(data: unknown): Promise<void> {
+    if (data instanceof ArrayBuffer) {
+      if (this.state !== "ready") return this.fail("bad_message");
+      return this.options.events.chunk(data);
+    }
     const message = parsePeerMessage(data);
     if (this.state === "ready" && message.type !== "verify") {
       this.options.events.message(message);

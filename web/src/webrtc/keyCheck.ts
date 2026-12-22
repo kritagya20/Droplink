@@ -1,3 +1,4 @@
+import { toBase64Url } from "../protocol/base64url";
 import type { Role } from "../protocol/server";
 
 /** The key fingerprints one browser saw for both devices. */
@@ -48,13 +49,6 @@ function importSecret(secret: string): Promise<CryptoKey> {
     "sign",
     "verify",
   ]);
-}
-
-function toBase64Url(bytes: Uint8Array): string {
-  return btoa(String.fromCharCode(...bytes))
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
 }
 
 function fromBase64Url(text: string): Uint8Array<ArrayBuffer> {

@@ -1,18 +1,20 @@
 import type { PairedState } from "../connection/session";
+import type { Transfer } from "../transfer/transfer";
+import { FilePanel } from "./FilePanel";
 
 interface Props {
   state: PairedState;
-  onTest: () => void;
+  transfer: Transfer;
   onRetry: () => void;
   onLeave: () => void;
 }
 
 /** Shown once the creator has let the other device in. */
-export function PairedScreen({ state, onTest, onRetry, onLeave }: Props) {
+export function PairedScreen({ state, transfer, onRetry, onLeave }: Props) {
   return (
     <section>
       <h2 data-testid="paired__status_text">{title(state)}</h2>
-      {state.direct === "connected" && <Connected state={state} onTest={onTest} />}
+      {state.direct === "connected" && <Verified verified={state.verified} />}
       {state.direct === "connecting" && (
         <p role="status">
           {state.peerOnline ? "Setting up a direct connection…" : "The other device is away. Waiting for it to come back…"}
@@ -32,6 +34,7 @@ export function PairedScreen({ state, onTest, onRetry, onLeave }: Props) {
           )}
         </>
       )}
+      <FilePanel state={state.transfer} transfer={transfer} />
       <button type="button" data-testid="paired__leave_btn" onClick={onLeave}>
         Disconnect
       </button>
@@ -39,26 +42,15 @@ export function PairedScreen({ state, onTest, onRetry, onLeave }: Props) {
   );
 }
 
-function Connected({ state, onTest }: { state: PairedState; onTest: () => void }) {
-  const { sent, delivered, received } = state.tests;
-  return (
-    <>
-      {state.verified ? (
-        <p className="good" data-testid="paired__verified_text">
-          Verified: nobody is in between.
-        </p>
-      ) : (
-        <p className="warn" data-testid="paired__verified_text">
-          Not verified, because the code was typed. Use the link or QR code for anything sensitive.
-        </p>
-      )}
-      <button type="button" className="main" data-testid="paired__test_btn" onClick={onTest}>
-        Send a test message
-      </button>
-      <p role="status" data-testid="paired__tests_text">
-        Sent {sent}, delivered {delivered}, received {received}
-      </p>
-    </>
+function Verified({ verified }: { verified: boolean }) {
+  return verified ? (
+    <p className="good" data-testid="paired__verified_text">
+      Verified: nobody is in between.
+    </p>
+  ) : (
+    <p className="warn" data-testid="paired__verified_text">
+      Not verified, because the code was typed. Use the link or QR code for anything sensitive.
+    </p>
   );
 }
 

@@ -50,6 +50,10 @@ class FakePeer implements Peer {
   send(message: object) {
     this.sent.push(message);
   }
+  sendChunk() {}
+  buffered() {
+    return 0;
+  }
   close() {
     this.closed = true;
   }
@@ -224,7 +228,7 @@ describe("joining", () => {
     t.open();
     t.server(waiting);
     t.server({ type: "denied" });
-    expect(t.state()).toEqual({ kind: "ended", reason: "denied" });
+    expect(t.state()).toEqual({ kind: "ended", reason: "denied", received: null });
   });
 });
 
@@ -232,7 +236,7 @@ describe("the direct connection", () => {
   it("stops everything when the keys do not match", () => {
     const t = pairAs("creator");
     t.peer().options.events.failed("key_mismatch");
-    expect(t.state()).toEqual({ kind: "ended", reason: "key_mismatch" });
+    expect(t.state()).toEqual({ kind: "ended", reason: "key_mismatch", received: null });
     expect(t.types()).toContain("leave");
     expect(t.socket().closed).toBe(true);
   });
@@ -269,21 +273,47 @@ describe("the direct connection", () => {
     t.server({ type: "error", code: "room_not_found", conn_id: "x" } as { type: string });
     expect(t.state()).toMatchObject({ kind: "paired", direct: "connected", verified: true });
     t.peer().options.events.failed("unreachable");
-    expect(t.state()).toEqual({ kind: "ended", reason: "room_over" });
+    expect(t.state()).toEqual({ kind: "ended", reason: "room_over", received: null });
   });
 
-  it("counts test messages both ways", () => {
-    const t = pairAs("creator");
-    t.session.sendTest();
-    expect(t.peer().sent).toEqual([]);
-    t.peer().options.events.connected(true);
-    t.session.sendTest();
-    t.peer().options.events.message({ type: "test_ok", n: 9 });
-    expect(t.state()).toMatchObject({ tests: { sent: 1, delivered: 0 } });
-    t.peer().options.events.message({ type: "test_ok", n: 1 });
-    t.peer().options.events.message({ type: "test", n: 1 });
-    expect(t.state()).toMatchObject({ tests: { sent: 1, delivered: 1, received: 1 } });
-    expect(t.peer().sent).toEqual([{ type: "test", n: 1 }, { type: "test_ok", n: 1 }]);
+  describe("with a file on its way", () => {
+    const start = () => {
+      const t = pairAs("joiner");
+      t.server(offer(1));
+      const { events } = t.peer().options;
+      events.connected(true);
+      events.message({ type: "offer", id: 1, name: "a.txt", size: 20_000, sha256: "A".repeat(43) });
+      vi.advanceTimersByTime(1000);
+      t.session.transfer.accept();
+      expect(t.peer().sent).toEqual([{ type: "accept", id: 1 }]);
+      return { ...t, events };
+    };
+    const expired = { type: "error", code: "room_expired", conn_id: "x" };
+
+    it("lets a running file finish after the room's time is up", () => {
+      const t = start();
+      t.server(expired);
+      expect(t.state()).toMatchObject({ kind: "paired", direct: "connected", transfer: { slot: { kind: "receiving" } } });
+      t.events.message({ type: "cancel", id: 1, reason: "stopped" });
+      expect(t.state().kind).toBe("paired");
+      vi.advanceTimersByTime(2000);
+      expect(t.state()).toMatchObject({ kind: "ended", reason: "room_expired" });
+      expect(t.peer().closed).toBe(true);
+    });
+
+    it("ends at once when only an offer is open", () => {
+      const t = start();
+      t.events.message({ type: "cancel", id: 1, reason: "stopped" });
+      t.events.message({ type: "offer", id: 3, name: "b.txt", size: 1, sha256: "A".repeat(43) });
+      t.server(expired);
+      expect(t.state()).toMatchObject({ kind: "ended", reason: "room_expired" });
+    });
+
+    it("says it was interrupted when the direct connection drops", () => {
+      const t = start();
+      t.events.failed("unreachable");
+      expect(t.state()).toMatchObject({ kind: "paired", direct: "connecting", transfer: { slot: { kind: "free" }, last: { result: "interrupted" } } });
+    });
   });
 });
 
@@ -299,16 +329,16 @@ describe("a server that misbehaves", () => {
     t.open();
     if (name === "a second room") t.server(created);
     t.server(message);
-    expect(t.state()).toEqual({ kind: "ended", reason: "bad_server_message" });
+    expect(t.state()).toEqual({ kind: "ended", reason: "bad_server_message", received: null });
   });
 
   it("is cut off for an offer sent to the creator, or junk", () => {
     const first = pairAs("creator");
     first.server(offer(5));
-    expect(first.state()).toEqual({ kind: "ended", reason: "bad_server_message" });
+    expect(first.state()).toEqual({ kind: "ended", reason: "bad_server_message", received: null });
     const second = pairAs("joiner");
     second.socket().onmessage?.({ data: "junk" });
-    expect(second.state()).toEqual({ kind: "ended", reason: "bad_server_message" });
+    expect(second.state()).toEqual({ kind: "ended", reason: "bad_server_message", received: null });
   });
 });
 
@@ -335,7 +365,7 @@ describe("staying connected", () => {
     const t = setUp();
     t.session.create();
     vi.advanceTimersByTime(300_000);
-    expect(t.state()).toEqual({ kind: "ended", reason: "unreachable" });
+    expect(t.state()).toEqual({ kind: "ended", reason: "unreachable", received: null });
     expect(t.sockets).toHaveLength(10);
   });
 

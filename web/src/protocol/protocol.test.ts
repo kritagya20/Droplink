@@ -5,6 +5,9 @@ import { BadMessage } from "./shape";
 
 const secret = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+const offerWith = (change: object) =>
+  JSON.stringify({ v: 1, type: "offer", id: 1, name: "a.txt", size: 50_000_000, sha256: "A".repeat(43), ...change });
+
 describe("parseServerMessage", () => {
   it.each([
     { type: "created", code: "7KQ2M9XA", token: secret, code_expires_in: 600, room_expires_in: 1800 },
@@ -48,8 +51,17 @@ describe("messages between browsers", () => {
   it.each([
     ["a short proof", '{"v":1,"type":"verify","mac":"abc"}'],
     ["a server message", '{"v":1,"type":"pong"}'],
-    ["test number zero", '{"v":1,"type":"test","n":0}'],
-    ["over 1,024 characters", '{"v":1,"type":"test","n":1}' + " ".repeat(1024)],
+    ["transfer number zero", '{"v":1,"type":"accept","id":0}'],
+    ["an empty file", offerWith({ size: 0 })],
+    ["a file over 50 MB", offerWith({ size: 50_000_001 })],
+    ["part of a byte", offerWith({ size: 1.5 })],
+    ["an empty name", offerWith({ name: "" })],
+    ["a name over 255 characters", offerWith({ name: "a".repeat(256) })],
+    ["a short hash", offerWith({ sha256: "A".repeat(42) })],
+    ["a claimed type", offerWith({ mime: "image/png" })],
+    ["an unknown reason", '{"v":1,"type":"cancel","id":1,"reason":"bored"}'],
+    ["a removed test message", '{"v":1,"type":"test","n":1}'],
+    ["over 2,048 characters", '{"v":1,"type":"accept","id":1}' + " ".repeat(2048)],
   ])("refuses %s", (_name, text) => {
     expect(() => parsePeerMessage(text)).toThrow(BadMessage);
   });

@@ -4,6 +4,10 @@ const texts: Record<string, { title: string; text: string }> = {
     title: "Stopped: the keys do not match",
     text: "The other device could not prove it has your link, so someone may be in between. Nothing was sent. Start again with a new link, and share it another way.",
   },
+  bad_message: {
+    title: "Stopped to be safe",
+    text: "The other device sent something it should not. The connection was closed, and unfinished files were thrown away.",
+  },
   denied: { title: "Not let in", text: "The other person refused the request." },
   peer_left: { title: "The other device left", text: "The room is closed. Start again to connect once more." },
   request_expired: { title: "No answer", text: "The other person did not answer within a minute. You can ask again." },

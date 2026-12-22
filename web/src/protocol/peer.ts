@@ -1,20 +1,28 @@
-import { orNull, parseFields, parseMessage, textLike, textUpTo, wholeNumber, type MessageOf } from "./shape";
+import { oneOf, orNull, parseFields, parseMessage, textLike, textUpTo, wholeNumber, type MessageOf } from "./shape";
 
 const attempt = wholeNumber(1, 1_000_000);
-const testNumber = wholeNumber(1, 1_000_000);
+const id = wholeNumber(1, 1_000_000);
 
-/** Messages on the direct connection; test and test_ok go away in Phase 4. */
+/** The largest file either device accepts. */
+export const MAX_FILE_BYTES = 50_000_000;
+
+/** Messages on the direct connection; file data travels as binary chunks instead. */
 const peerShapes = {
   verify: { mac: textLike(/^([A-Za-z0-9_-]{43})?$/) },
-  test: { n: testNumber },
-  test_ok: { n: testNumber },
+  offer: { id, name: textUpTo(255), size: wholeNumber(1, MAX_FILE_BYTES), sha256: textLike(/^[A-Za-z0-9_-]{43}$/) },
+  accept: { id },
+  reject: { id },
+  complete: { id },
+  cancel: { id, reason: oneOf("stopped", "read_failed", "damaged", "replaced") },
 };
 
 export type PeerMessage = MessageOf<typeof peerShapes>;
+/** Everything after the key check. */
+export type FileMessage = Exclude<PeerMessage, { type: "verify" }>;
 
 /** Reads a message from the other browser, or throws BadMessage. */
 export function parsePeerMessage(text: unknown): PeerMessage {
-  return parseMessage(text, peerShapes, 1024);
+  return parseMessage(text, peerShapes, 2048);
 }
 
 const descriptionShape = { attempt, sdp: textUpTo(15_000) };

@@ -51,6 +51,7 @@ section {
 }
 
 button,
+.button,
 input {
   width: 100%;
   min-height: 3rem;
@@ -62,12 +63,14 @@ input {
   font: inherit;
 }
 
-button {
+button,
+.button {
   margin-top: 0.5rem;
   cursor: pointer;
 }
 
-button.main {
+button.main,
+.button.main {
   border-color: var(--main);
   background: var(--main);
   color: var(--on-main);
@@ -123,4 +126,36 @@ label {
 
 .warn {
   color: var(--warn);
+}
+
+h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.button {
+  display: grid;
+  place-items: center;
+  text-decoration: none;
+}
+
+.block,
+.drop {
+  margin: 1rem 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
+.block p:last-child {
+  margin-bottom: 0;
+}
+
+.file {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+progress {
+  width: 100%;
+  accent-color: var(--main);
 }

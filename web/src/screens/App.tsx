@@ -3,6 +3,7 @@ import { parseInviteHash, type Invite } from "../connection/invite";
 import type { Session, SessionState } from "../connection/session";
 import { Countdown } from "./Countdown";
 import { endText } from "./endReasons";
+import { SaveFile } from "./FilePanel";
 import { HomeScreen } from "./HomeScreen";
 import { HostScreen } from "./HostScreen";
 import { PairedScreen } from "./PairedScreen";
@@ -31,10 +32,15 @@ export function App({ session, firstHash, takeHash }: Props) {
     document.addEventListener("visibilitychange", wake);
     window.addEventListener("online", wake);
     window.addEventListener("pagehide", leave);
+    // A file dropped beside the drop area would otherwise replace the page.
+    window.addEventListener("dragover", ignoreDrop);
+    window.addEventListener("drop", ignoreDrop);
     return () => {
       document.removeEventListener("visibilitychange", wake);
       window.removeEventListener("online", wake);
       window.removeEventListener("pagehide", leave);
+      window.removeEventListener("dragover", ignoreDrop);
+      window.removeEventListener("drop", ignoreDrop);
     };
   }, [session]);
 
@@ -58,6 +64,10 @@ export function App({ session, firstHash, takeHash }: Props) {
       )}
     </main>
   );
+}
+
+function ignoreDrop(event: Event): void {
+  event.preventDefault();
 }
 
 function ActiveScreen({ state, session }: { state: Exclude<SessionState, { kind: "idle" }>; session: Session }) {
@@ -98,7 +108,7 @@ function ActiveScreen({ state, session }: { state: Exclude<SessionState, { kind:
       return (
         <PairedScreen
           state={state}
-          onTest={() => session.sendTest()}
+          transfer={session.transfer}
           onRetry={() => session.retryDirect()}
           onLeave={leave}
         />
@@ -109,6 +119,7 @@ function ActiveScreen({ state, session }: { state: Exclude<SessionState, { kind:
         <section role="alert">
           <h2 data-testid="ended__title_text">{title}</h2>
           <p>{text}</p>
+          {state.received !== null && <SaveFile file={state.received} />}
           <button type="button" className="main" data-testid="ended__home_btn" onClick={leave}>
             Back to start
           </button>
