@@ -8,7 +8,7 @@ const sagOf: Record<Scene["string"], number> = { loose: 78, slack: 62, tight: 0,
 /** Two tin cans and a string: the picture of what Droplink does. The text beside it says the same. */
 export function StringPhone({ scene }: { scene: Scene }) {
   const sag = useSpring(sagOf[scene.string]);
-  const { parcel } = scene;
+  const { parcel, checked } = scene;
   return (
     <svg className="phone" viewBox="20 40 360 170" aria-hidden="true">
       <path className="string" d={stringPath(scene.string, sag)} />
@@ -16,6 +16,7 @@ export function StringPhone({ scene }: { scene: Scene }) {
       <g transform="translate(400 0) scale(-1 1)" className={scene.other === "expected" ? "ghost" : undefined}>
         <Can label="Them" mirrored />
       </g>
+      {checked !== null && <Mark checked={checked} />}
       {parcel !== null && <Parcel x={LEFT.x + 12 + (RIGHT.x - LEFT.x - 24) * parcel} />}
     </svg>
   );
@@ -41,6 +42,16 @@ function Can({ label, mirrored = false }: { label: string; mirrored?: boolean })
       <text className="canText" x="83" y="101" textAnchor="middle" transform={mirrored ? "translate(166 0) scale(-1 1)" : undefined}>
         {label}
       </text>
+    </g>
+  );
+}
+
+/** Sits in the middle of the string: a tick when the line is checked, a question mark when not. */
+function Mark({ checked }: { checked: boolean }) {
+  return (
+    <g className={checked ? "mark checked" : "mark"} transform={`translate(200 ${LEFT.y})`}>
+      <circle r="14" />
+      <path d={checked ? "M-6 0 L-1.5 5 L6.5 -4.5" : "M-4 -3 A4 4 0 1 1 0 1.5 V3 M0 7 V7.5"} />
     </g>
   );
 }

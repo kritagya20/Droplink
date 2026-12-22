@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { JoinPrompt, SessionState } from "../connection/session";
 import { Countdown } from "./Countdown";
 import { FileCard } from "./FileCard";
@@ -82,6 +82,12 @@ function RequestPrompt({ request, onAnswer }: { request: JoinPrompt; onAnswer: P
 
 function ShareLink({ link }: { link: string }) {
   const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(0);
+  useEffect(() => {
+    if (copied === 0) return;
+    const timer = setTimeout(() => setCopied(0), 2_000);
+    return () => clearTimeout(timer);
+  }, [copied]);
   const canShare = typeof navigator.share === "function";
   const share = async () => {
     try {
@@ -93,6 +99,8 @@ function ShareLink({ link }: { link: string }) {
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
+      // Counting restarts the two seconds when it is pressed again.
+      setCopied((times) => times + 1);
       setNote("Copied. Paste it in your chat with them, and with nobody else.");
     } catch {
       setNote("Your browser blocked copying. Use the QR code or the typed code instead.");
@@ -112,7 +120,7 @@ function ShareLink({ link }: { link: string }) {
           data-testid="host__copyLink_btn"
           onClick={() => void copy()}
         >
-          Copy the link
+          {copied > 0 ? "Copied ✓" : "Copy the link"}
         </button>
       </div>
       <p className="quiet" role="status">

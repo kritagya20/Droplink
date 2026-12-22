@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { parseTyped, type Invite } from "../connection/invite";
 import { FileButton } from "./pickFile";
 import { View } from "./View";
@@ -67,17 +67,20 @@ export function HomeScreen({ invite, damagedLink, problem, onFiles, onCreate, on
 function TypedCode({ onJoin }: { onJoin: (invite: Invite) => void }) {
   const [typed, setTyped] = useState("");
   const [wrong, setWrong] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const invite = parseTyped(typed);
-    if (invite === null) setWrong(true);
-    else onJoin(invite);
+    if (invite !== null) return onJoin(invite);
+    setWrong(true);
+    input.current?.focus();
   };
   return (
     <form onSubmit={submit} noValidate>
       <label htmlFor="code">Type the code from their screen, or paste their link</label>
       <div className="row">
         <input
+          ref={input}
           id="code"
           data-testid="home__code_input"
           value={typed}
@@ -97,7 +100,11 @@ function TypedCode({ onJoin }: { onJoin: (invite: Invite) => void }) {
         </button>
       </div>
       {wrong && (
-        <p id="code-error" className="warn" role="alert">
+        <p id="code-error" className="warn withIcon" role="alert">
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" />
+            <path d="M8 4 V9 M8 11.5 V12" />
+          </svg>
           That does not look right. A code has 8 letters and numbers, like ABCD-1234.
         </p>
       )}

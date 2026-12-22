@@ -7,6 +7,9 @@ import { SaveFile } from "./FilePanel";
 import { HomeScreen } from "./HomeScreen";
 import { HostScreen } from "./HostScreen";
 import { HowItWorks } from "./HowItWorks";
+import { LeaveButton } from "./LeaveButton";
+import { isMoving, lossOnLeave } from "./leaving";
+import { LineStatus } from "./LineStatus";
 import { PairedScreen } from "./PairedScreen";
 import { problemWith, useDrop } from "./pickFile";
 import { sceneOf, tabTitle } from "./scene";
@@ -26,6 +29,7 @@ export function App({ session, firstHash, takeHash }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const { invite, damaged, forget } = useInvite(firstHash, takeHash);
   const [problem, setProblem] = useState("");
+  const [savedUrl, setSavedUrl] = useState<string | null>(null);
   useSessionEvents(session);
   useEffect(() => {
     document.title = tabTitle(state);
@@ -55,8 +59,16 @@ export function App({ session, firstHash, takeHash }: Props) {
   return (
     <>
       <header className={`stage ${scene.mood}`}>
-        <p className="brand">Droplink</p>
-        <StringPhone scene={scene} />
+        <div className="bar">
+          <p className="brand">Droplink</p>
+          {state.kind === "paired" && (
+            <LeaveButton loss={lossOnLeave(state, savedUrl)} onLeave={() => session.leave()} />
+          )}
+        </div>
+        <div className="picture">
+          <StringPhone scene={scene} />
+          {scene.checked !== null && <LineStatus verified={scene.checked} />}
+        </div>
       </header>
       <main>
         {state.kind === "idle" ? (
@@ -70,7 +82,14 @@ export function App({ session, firstHash, takeHash }: Props) {
             onForgetInvite={forget}
           />
         ) : (
-          <ActiveScreen state={state} session={session} problem={problem} onFiles={pick} />
+          <ActiveScreen
+            state={state}
+            session={session}
+            problem={problem}
+            onFiles={pick}
+            savedUrl={savedUrl}
+            onSaved={setSavedUrl}
+          />
         )}
         <footer>
           <HowItWorks />
@@ -90,9 +109,12 @@ interface ActiveProps {
   session: Session;
   problem: string;
   onFiles: (files: File[]) => void;
+  /** The last received file that the person saved. */
+  savedUrl: string | null;
+  onSaved: (url: string) => void;
 }
 
-function ActiveScreen({ state, session, problem, onFiles }: ActiveProps) {
+function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: ActiveProps) {
   const leave = () => session.leave();
   switch (state.kind) {
     case "connecting":
@@ -142,8 +164,9 @@ function ActiveScreen({ state, session, problem, onFiles }: ActiveProps) {
           transfer={session.transfer}
           problem={problem}
           onFiles={onFiles}
+          savedUrl={savedUrl}
+          onSaved={onSaved}
           onRetry={() => session.retryDirect()}
-          onLeave={leave}
         />
       );
     case "ended": {
@@ -153,7 +176,7 @@ function ActiveScreen({ state, session, problem, onFiles }: ActiveProps) {
           <p className="lead" role="alert">
             {text}
           </p>
-          {state.received !== null && <SaveFile file={state.received} />}
+          {state.received !== null && <SaveFile file={state.received} saved={state.received.url === savedUrl} onSaved={onSaved} />}
           <button
             type="button"
             className={state.received === null ? "main" : undefined}
@@ -162,7 +185,9 @@ function ActiveScreen({ state, session, problem, onFiles }: ActiveProps) {
           >
             Start over
           </button>
-          {state.received !== null && <p className="quiet">Save your file first: starting over removes it from this page.</p>}
+          {state.received !== null && state.received.url !== savedUrl && (
+            <p className="quiet">Save your file first: starting over removes it from this page.</p>
+          )}
         </View>
       );
     }
@@ -192,8 +217,7 @@ function useSessionEvents(session: Session): void {
 
 /** Asks before closing a page that is moving a file, because closing it drops the string. */
 function useLeaveWarning(state: SessionState): void {
-  const moving =
-    state.kind === "paired" && ["sending", "receiving", "checking"].includes(state.transfer.slot.kind);
+  const moving = isMoving(state);
   useEffect(() => {
     if (!moving) return;
     const ask = (event: BeforeUnloadEvent) => event.preventDefault();

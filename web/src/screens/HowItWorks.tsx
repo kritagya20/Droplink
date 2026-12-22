@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { Dialog } from "./Dialog";
 
 /** Plain answers about where files go and who sees what. */
 export function HowItWorks() {
@@ -8,8 +9,7 @@ export function HowItWorks() {
       <button type="button" className="link" data-testid="how__open_btn" onClick={() => dialog.current?.showModal()}>
         How it works, and what we can see
       </button>
-      <dialog ref={dialog} aria-labelledby="how-title">
-        <h2 id="how-title">Think of two cans and a string</h2>
+      <Dialog dialog={dialog} name="how" title="Think of two cans and a string">
         <p>
           Your file goes along the string, from your device to theirs. It is not uploaded first, so there is nothing online
           to find later. It also means both of you have to hold on: if either page closes, the string drops.
@@ -22,7 +22,7 @@ export function HowItWorks() {
         </p>
         <h3>What can the other person see?</h3>
         <p>Your internet address, because the two devices talk directly. It can hint at your rough location.</p>
-        <h3>What does “checked” mean?</h3>
+        <h3>How do we check the line?</h3>
         <p>
           The link and the QR code carry a secret that never reaches our server. Both devices use it to make sure that nobody
           has slipped in between, not even us. A typed code is too short to carry it.
@@ -32,7 +32,7 @@ export function HowItWorks() {
         <button type="button" className="main" data-testid="how__close_btn" onClick={() => dialog.current?.close()}>
           Got it
         </button>
-      </dialog>
+      </Dialog>
     </>
   );
 }

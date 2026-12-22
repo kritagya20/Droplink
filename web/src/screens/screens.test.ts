@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PairedState } from "../connection/session";
 import type { Slot } from "../transfer/transfer";
 import { endText } from "./endReasons";
+import { lossOnLeave } from "./leaving";
 import { problemWith } from "./pickFile";
 import { sceneOf, tabTitle } from "./scene";
 import { sizeText } from "./sizeText";
@@ -39,6 +40,27 @@ describe("the picture", () => {
     expect(tabTitle({ kind: "idle" })).toBe("Droplink");
     expect(tabTitle(paired(moving("sending", 43)))).toBe("43% · Droplink");
   });
+});
+
+describe("disconnecting", () => {
+  const received = { url: "blob:1", name: "a.txt", size: 1 };
+  const withFile = { ...paired({ kind: "free" }) };
+  withFile.transfer = { ...withFile.transfer, received };
+
+  it("asks first only when something would be lost", () => {
+    expect(lossOnLeave(paired({ kind: "free" }), null)).toBeNull();
+    expect(lossOnLeave(paired(moving("sending", 5)), null)).toContain("on its way");
+    expect(lossOnLeave(paired(moving("receiving", 5)), null)).toContain("arriving");
+    expect(lossOnLeave(withFile, null)).toContain("not saved");
+    expect(lossOnLeave(withFile, "blob:0")).toContain("not saved");
+    expect(lossOnLeave(withFile, "blob:1")).toBeNull();
+  });
+});
+
+it("marks the line as checked only for a direct, verified connection", () => {
+  expect(sceneOf(paired({ kind: "free" })).checked).toBe(true);
+  expect(sceneOf({ ...paired({ kind: "free" }), verified: false }).checked).toBe(false);
+  expect(sceneOf(paired({ kind: "free" }, "connecting")).checked).toBeNull();
 });
 
 describe("time left", () => {

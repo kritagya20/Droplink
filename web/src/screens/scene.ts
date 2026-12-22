@@ -6,6 +6,8 @@ export interface Scene {
   /** The other can: only drawn faintly until somebody holds it. */
   other: "expected" | "there";
   string: "loose" | "slack" | "tight" | "cut";
+  /** Whether nobody can be in between, or null when there is no line yet. */
+  checked: boolean | null;
   /** Where the file is on the string, from 0 (you) to 1 (them). */
   parcel: number | null;
 }
@@ -17,17 +19,17 @@ export function sceneOf(state: SessionState): Scene {
   switch (state.kind) {
     case "idle":
     case "connecting":
-      return { mood: "calm", other: "expected", string: "loose", parcel: null };
+      return { mood: "calm", other: "expected", string: "loose", checked: null, parcel: null };
     case "hosting":
     case "asking":
-      return { mood: "calm", other: "expected", string: "slack", parcel: null };
+      return { mood: "calm", other: "expected", string: "slack", checked: null, parcel: null };
     case "ended":
       // A goodbye or an old invitation is normal; only real problems get the warning colour.
-      return { mood: normalEnds.has(state.reason) ? "calm" : "trouble", other: "expected", string: "cut", parcel: null };
+      return { mood: normalEnds.has(state.reason) ? "calm" : "trouble", other: "expected", string: "cut", checked: null, parcel: null };
     case "paired":
-      if (state.direct === "stuck") return { mood: "trouble", other: "there", string: "cut", parcel: null };
-      if (state.direct === "connecting") return { mood: "calm", other: "there", string: "slack", parcel: null };
-      return { mood: "connected", other: "there", string: "tight", parcel: parcelOf(state.transfer.slot) };
+      if (state.direct === "stuck") return { mood: "trouble", other: "there", string: "cut", checked: null, parcel: null };
+      if (state.direct === "connecting") return { mood: "calm", other: "there", string: "slack", checked: null, parcel: null };
+      return { mood: "connected", other: "there", string: "tight", checked: state.verified, parcel: parcelOf(state.transfer.slot) };
   }
 }
 

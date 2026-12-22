@@ -53,12 +53,84 @@ body {
   background: var(--trouble);
 }
 
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  justify-self: stretch;
+  min-height: 2.75rem;
+}
+
+button.leave {
+  width: auto;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0 1rem;
+  border-color: var(--ink);
+  background: none;
+  font-size: 0.9375rem;
+}
+
+button.lineStatus {
+  display: flex;
+  gap: 0.375rem;
+  align-items: center;
+  width: auto;
+  min-height: 2.75rem;
+  margin: -1.5rem 0 0.5rem;
+  padding: 0 0.75rem;
+  border: 0;
+  background: none;
+}
+
+.lineStatus svg,
+.close svg,
+.withIcon svg {
+  width: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.withIcon svg {
+  margin-right: 0.375rem;
+  vertical-align: -0.125rem;
+}
+
+.mark circle {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+
+.mark path {
+  fill: none;
+  stroke: #16202e;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.mark.checked circle {
+  fill: var(--ink);
+}
+
+.mark.checked path {
+  stroke: var(--connected);
+}
+
 .brand {
-  justify-self: start;
   margin: 0;
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+.picture {
+  display: grid;
+  justify-items: center;
+  width: 100%;
 }
 
 .phone {
@@ -197,11 +269,25 @@ button,
   text-align: center;
   text-decoration: none;
   cursor: pointer;
+  transition: transform 0.1s;
 }
 
-button:hover,
-.button:hover {
-  border-color: var(--ink);
+button:active:not(:disabled),
+.button:active {
+  transform: scale(0.98);
+}
+
+/* A finger does not hover, and the style would stay stuck after a tap. */
+@media (hover: hover) {
+  button:hover,
+  .button:hover {
+    border-color: var(--ink);
+  }
+
+  button.main:hover,
+  .button.main:hover {
+    background: color-mix(in srgb, var(--ink) 86%, var(--page));
+  }
 }
 
 button.main,
@@ -209,11 +295,6 @@ button.main,
   border-color: var(--ink);
   background: var(--ink);
   color: var(--page);
-}
-
-button.main:hover,
-.button.main:hover {
-  background: color-mix(in srgb, var(--ink) 86%, var(--page));
 }
 
 button:disabled {
@@ -256,6 +337,11 @@ button.link {
 .pick:focus-within {
   outline: 3px solid var(--good);
   outline-offset: 3px;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--warn);
+  border-width: 2px;
 }
 
 label {
@@ -399,12 +485,6 @@ progress::-moz-progress-bar {
   color: var(--warn);
 }
 
-.seal {
-  padding-top: 1rem;
-  border-top: 1.5px solid var(--wash);
-  font-size: 0.9375rem;
-}
-
 footer {
   margin-top: auto;
   padding-top: 2rem;
@@ -414,12 +494,31 @@ footer {
 dialog {
   width: min(100% - 2rem, 34rem);
   max-height: calc(100dvh - 2rem);
-  padding: 1.5rem;
+  padding: 0;
   border: 0;
   border-radius: 0.5rem;
   background: var(--page);
   color: var(--ink);
   font-size: 1.0625rem;
+}
+
+.dialogBody {
+  padding: 1.5rem;
+}
+
+/* The page behind an open window stays where it is. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog button.close {
+  float: right;
+  width: 2.75rem;
+  min-height: 2.75rem;
+  margin: -0.625rem -0.625rem 0 0.5rem;
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
 dialog h2 {
@@ -496,5 +595,10 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+  }
+
+  button:active:not(:disabled),
+  .button:active {
+    transform: none;
   }
 }

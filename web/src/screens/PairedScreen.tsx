@@ -9,11 +9,12 @@ interface Props {
   problem: string;
   onFiles: (files: File[]) => void;
   onRetry: () => void;
-  onLeave: () => void;
+  savedUrl: string | null;
+  onSaved: (url: string) => void;
 }
 
 /** Shown once the creator has let the other device in. */
-export function PairedScreen({ state, transfer, problem, onFiles, onRetry, onLeave }: Props) {
+export function PairedScreen({ state, transfer, problem, onFiles, onRetry, savedUrl, onSaved }: Props) {
   return (
     <View title={titleOf(state)} titleId="paired__status_text">
       {state.direct === "connecting" && (
@@ -40,25 +41,21 @@ export function PairedScreen({ state, transfer, problem, onFiles, onRetry, onLea
           )}
         </>
       )}
-      <FilePanel state={state.transfer} transfer={transfer} problem={problem} onFiles={onFiles} />
-      {state.direct === "connected" && <Checked verified={state.verified} />}
-      <button type="button" className="link" data-testid="paired__leave_btn" onClick={onLeave}>
-        Disconnect
-      </button>
-      {state.transfer.received !== null && <p className="quiet">Save your file first: disconnecting removes it from this page.</p>}
+      {state.direct === "connected" && !state.verified && (
+        <p className="warn">
+          This connection used a typed code, so we could not check the line. For private files, connect with the link or QR
+          code instead.
+        </p>
+      )}
+      <FilePanel
+        state={state.transfer}
+        transfer={transfer}
+        problem={problem}
+        onFiles={onFiles}
+        savedUrl={savedUrl}
+        onSaved={onSaved}
+      />
     </View>
-  );
-}
-
-function Checked({ verified }: { verified: boolean }) {
-  return verified ? (
-    <p className="seal good" data-testid="paired__verified_text">
-      Checked: nobody is in between you.
-    </p>
-  ) : (
-    <p className="seal warn" data-testid="paired__verified_text">
-      Not checked, because the code was typed. For anything private, start again with the link or QR code.
-    </p>
   );
 }
 

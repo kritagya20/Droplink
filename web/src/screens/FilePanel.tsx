@@ -11,18 +11,20 @@ interface Props {
   transfer: Transfer;
   problem: string;
   onFiles: (files: File[]) => void;
+  savedUrl: string | null;
+  onSaved: (url: string) => void;
 }
 
 /** Everything about sending and receiving one file. */
-export function FilePanel({ state, transfer, problem, onFiles }: Props) {
+export function FilePanel({ state, transfer, problem, onFiles, savedUrl, onSaved }: Props) {
   const { slot, last, next, received } = state;
   useAwake(slot.kind === "sending" || slot.kind === "receiving");
   const canPick = slot.kind === "free" && next === null;
   return (
     <>
-      {received !== null && <SaveFile file={received} />}
+      {received !== null && <SaveFile file={received} saved={received.url === savedUrl} onSaved={onSaved} />}
       {last !== null && <LastResult last={last} onAgain={(file) => transfer.send(file)} />}
-      <Current slot={slot} transfer={transfer} replacesFile={received !== null} />
+      <Current slot={slot} transfer={transfer} replacesFile={received !== null && received.url !== savedUrl} />
       {next !== null && (
         <div className="block">
           <FileCard {...next} />
@@ -52,8 +54,7 @@ export function FilePanel({ state, transfer, problem, onFiles }: Props) {
 }
 
 /** Lets a person save a file that arrived; it is never opened here. */
-export function SaveFile({ file }: { file: ReceivedFile }) {
-  const [saved, setSaved] = useState(false);
+export function SaveFile({ file, saved, onSaved }: { file: ReceivedFile; saved: boolean; onSaved: (url: string) => void }) {
   return (
     <div className="block">
       <FileCard {...file} />
@@ -62,7 +63,7 @@ export function SaveFile({ file }: { file: ReceivedFile }) {
         href={file.url}
         download={file.name}
         data-testid="file__save_btn"
-        onClick={() => setSaved(true)}
+        onClick={() => onSaved(file.url)}
       >
         {saved ? "Save it again" : "Save to this device"}
       </a>
