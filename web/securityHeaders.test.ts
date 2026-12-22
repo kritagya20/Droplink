@@ -6,6 +6,7 @@ describe("securityHeaders", () => {
 
   it("allows connections only to our server", () => {
     expect(file).toContain("connect-src https://server.example wss://server.example;");
+    expect(file).toContain("font-src 'self';");
     expect(file).toContain("default-src 'none'");
     expect(file).toContain("frame-ancestors 'none'");
     expect(file).not.toMatch(/unsafe|\*[^\n]/);

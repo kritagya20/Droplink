@@ -19,37 +19,41 @@ export function HostScreen({ state, file, onAnswer, onLeave }: Props) {
   if (state.request !== null) return <RequestPrompt request={state.request} onAnswer={onAnswer} />;
   return (
     <View title={file === null ? "Bring them here" : "Now bring them here"}>
-      {file !== null && <FileCard {...file} />}
-      <p className="lead">
-        <strong>Keep this page open.</strong>{" "}
-        {file === null ? "The link brings them straight to this device, so it stops working if you close the page." : "The file is still on your device and leaves from here."}
-      </p>
-      <ShareLink link={state.link} />
-      <div className="ways">
-        <QrCode text={state.link} label="QR code with the invitation link" />
+      <div className="share">
         <div>
-          <h2>Are they next to you?</h2>
-          <p>Let them scan this with their phone’s camera.</p>
-          <h2>On the phone with them?</h2>
-          <p>Read them this code:</p>
-          <p className="code" data-testid="host__code_text">
-            {showCode(state.code)}
+          {file !== null && <FileCard {...file} />}
+          <p className="lead">
+            <strong>Keep this page open.</strong>{" "}
+            {file === null ? "The link brings them straight to this device, so it stops working if you close the page." : "The file is still on your device and leaves from here."}
           </p>
-          <p className="quiet">With a typed code we cannot check that nobody is in between.</p>
+          <ShareLink link={state.link} />
+          <p role="status" className="quiet">
+            {state.online ? (
+              <>
+                Works for one person, for the next <Countdown until={state.expiresAt} />.
+              </>
+            ) : (
+              "Your connection dropped. Getting it back…"
+            )}
+          </p>
+          <button type="button" data-testid="host__cancel_btn" onClick={onLeave}>
+            Cancel
+          </button>
+        </div>
+        <div className="ways">
+          <QrCode text={state.link} label="QR code with the invitation link" />
+          <div>
+            <h2>Are they next to you?</h2>
+            <p>Let them scan this with their phone’s camera.</p>
+            <h2>On the phone with them?</h2>
+            <p>Read them this code:</p>
+            <p className="code" data-testid="host__code_text">
+              {showCode(state.code)}
+            </p>
+            <p className="quiet">With a typed code we cannot check that nobody is in between.</p>
+          </div>
         </div>
       </div>
-      <p role="status" className="quiet">
-        {state.online ? (
-          <>
-            Works for one person, for the next <Countdown until={state.expiresAt} />.
-          </>
-        ) : (
-          "Your connection dropped. Getting it back…"
-        )}
-      </p>
-      <button type="button" data-testid="host__cancel_btn" onClick={onLeave}>
-        Cancel
-      </button>
     </View>
   );
 }

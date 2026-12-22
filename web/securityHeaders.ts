@@ -7,6 +7,7 @@ export function securityHeaders(serverUrl: string | undefined): string {
     "script-src 'self'",
     "style-src 'self'",
     "img-src 'self'",
+    "font-src 'self'",
     `connect-src ${parseServerUrl(serverUrl).origin} ${new URL(websocketUrl(serverUrl)).origin}`,
     "base-uri 'none'",
     "form-action 'none'",

@@ -5,6 +5,7 @@ import { websocketUrl } from "./connection/serverUrl";
 import { Session } from "./connection/session";
 import { App } from "./screens/App";
 import "./screens/styles.css";
+import { savedTheme, showTheme } from "./screens/theme";
 import { PeerLink } from "./webrtc/peerLink";
 
 const root = document.getElementById("root");
@@ -19,6 +20,7 @@ function takeHash(): string {
   return hash;
 }
 const firstHash = takeHash();
+showTheme(savedTheme());
 
 const socketUrl = websocketUrl(import.meta.env.VITE_SERVER_URL);
 const session = new Session({

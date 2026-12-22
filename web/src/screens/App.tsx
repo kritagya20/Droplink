@@ -1,17 +1,20 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { parseInviteHash, type Invite } from "../connection/invite";
 import type { Session, SessionState } from "../connection/session";
 import { Countdown } from "./Countdown";
+import { Dialog } from "./Dialog";
 import { endText } from "./endReasons";
 import { SaveFile } from "./FilePanel";
+import { Footer } from "./Footer";
 import { HomeScreen } from "./HomeScreen";
+import { HomeSections } from "./HomeSections";
 import { HostScreen } from "./HostScreen";
-import { HowItWorks } from "./HowItWorks";
 import { LeaveButton } from "./LeaveButton";
 import { isMoving, lossOnLeave } from "./leaving";
 import { LineStatus } from "./LineStatus";
 import { PairedScreen } from "./PairedScreen";
 import { problemWith, useDrop } from "./pickFile";
+import { Questions } from "./Questions";
 import { sceneOf, tabTitle } from "./scene";
 import { StringPhone } from "./StringPhone";
 import { View } from "./View";
@@ -24,7 +27,7 @@ interface Props {
   takeHash: () => string;
 }
 
-/** The page: the picture on one side, the current step on the other. */
+/** The page: the picture on top, the current step below, and more to read on the first screen. */
 export function App({ session, firstHash, takeHash }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const { invite, damaged, forget } = useInvite(firstHash, takeHash);
@@ -56,21 +59,24 @@ export function App({ session, firstHash, takeHash }: Props) {
     session.join(chosen);
   };
   const scene = sceneOf(state);
+  const home = state.kind === "idle" && invite === null;
+  const questions = useRef<HTMLDialogElement>(null);
   return (
     <>
       <header className={`stage ${scene.mood}`}>
-        <div className="bar">
+        <div className="wrap bar">
           <p className="brand">Droplink</p>
+          {home && <HomeMenu />}
           {state.kind === "paired" && (
             <LeaveButton loss={lossOnLeave(state, savedUrl)} onLeave={() => session.leave()} />
           )}
         </div>
-        <div className="picture">
+        <div className="wrap picture">
           <StringPhone scene={scene} />
           {scene.checked !== null && <LineStatus verified={scene.checked} />}
         </div>
       </header>
-      <main>
+      <main className={home ? "hero" : "step"}>
         {state.kind === "idle" ? (
           <HomeScreen
             invite={invite}
@@ -91,16 +97,41 @@ export function App({ session, firstHash, takeHash }: Props) {
             onSaved={setSavedUrl}
           />
         )}
-        <footer>
-          <HowItWorks />
-        </footer>
       </main>
+      {home && <HomeSections />}
+      <Footer onQuestions={() => (home ? goTo("questions") : questions.current?.showModal())} />
+      {/* During a session, answers open on top, so nobody has to leave the page to read them. */}
+      <Dialog dialog={questions} name="answers" title="Good questions">
+        <Questions level="h3" />
+      </Dialog>
       {dropping && (
         <div className="dropping" aria-hidden="true">
           Let go to send it
         </div>
       )}
     </>
+  );
+}
+
+/** Scrolls by script, because an address with a # would be read as an invitation. */
+function goTo(id: string): void {
+  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.getElementById(id)?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+}
+
+function HomeMenu() {
+  return (
+    <nav aria-label="On this page">
+      <button type="button" className="link" data-testid="menu__how_btn" onClick={() => goTo("how")}>
+        How it works
+      </button>
+      <button type="button" className="link" data-testid="menu__questions_btn" onClick={() => goTo("questions")}>
+        Questions
+      </button>
+      <button type="button" className="link" data-testid="menu__maker_btn" onClick={() => goTo("maker")}>
+        Who made it
+      </button>
+    </nav>
   );
 }
 

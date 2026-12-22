@@ -1,19 +1,63 @@
+/* Bricolage Grotesque, served from our own site; its licence is in public/licenses. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
 :root {
   color-scheme: light dark;
-  --ink: light-dark(#16202e, #f3efe2);
-  --page: light-dark(#ffffff, #14181f);
-  --quiet: light-dark(#55606f, #a9b2bf);
-  --line: light-dark(#8590a0, #6b7686);
-  --wash: light-dark(#f1f3f6, #1f252f);
+  --display: "Bricolage Grotesque", system-ui, sans-serif;
+  --text: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Type sizes. Nothing on the page is smaller than --small. */
+  --small: 0.9375rem;
+  --body: 1.0625rem;
+  --lead: 1.25rem;
+  --title: 1.375rem;
+  --big: clamp(2rem, 1.6rem + 1.8vw, 3rem);
+  --huge: clamp(2.75rem, 1.9rem + 3.9vw, 5rem);
+
+  --ink: light-dark(#16202e, #f4f1e8);
+  --page: light-dark(#ffffff, #12161d);
+  --wash: light-dark(#eef1f5, #1b212b);
+  --quiet: light-dark(#4f5b6b, #aab4c2);
+  --line: light-dark(#7f8b9b, #6f7b8c);
   --good: light-dark(#0b6b45, #74dba6);
   --warn: light-dark(#a02c12, #ffab91);
-  /* The stage colours say how things are going; the words beside them always say it too. */
-  --calm: light-dark(#ffcb2e, #2e270d);
-  --connected: light-dark(#7fe0ae, #0f3324);
-  --trouble: light-dark(#ff9f85, #421b12);
-  --tin: light-dark(#dfe5ec, #7d8898);
+  --blue: light-dark(#2447c4, #9db4ff);
+  --action: light-dark(#16202e, #ffcb2e);
+  --on-action: light-dark(#ffffff, #16202e);
+
+  /* How things are going. Light fills the stage with it; dark draws the string in it. */
+  --stage: light-dark(#ffcb2e, #1b212b);
+  --string: light-dark(#16202e, #ffcb2e);
+  --drop: light-dark(#7fe0ae, #0f3324);
+  --risky: light-dark(#ff9f85, #5a2417);
+
+  --outline: light-dark(#16202e, #0b0e13);
+  --tin: light-dark(#dfe5ec, #9aa5b4);
   --tin-dark: light-dark(#16202e, #0b0e13);
-  --paper: light-dark(#ffffff, #f3efe2);
+  --paper: light-dark(#ffffff, #f4f1e8);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+.stage.connected {
+  --stage: light-dark(#7fe0ae, #1b212b);
+  --string: light-dark(#16202e, #74dba6);
+}
+
+.stage.trouble {
+  --stage: light-dark(#ff9f85, #1b212b);
+  --string: light-dark(#16202e, #ff9f85);
 }
 
 * {
@@ -24,41 +68,61 @@
   display: none !important;
 }
 
+/* Read aloud, but not drawn. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 body {
   margin: 0;
   background: var(--page);
   color: var(--ink);
-  font: 1.0625rem/1.5 "Avenir Next", "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font: var(--body) / 1.55 var(--text);
+  -webkit-text-size-adjust: 100%;
 }
 
 #root {
-  display: grid;
-  grid-template-rows: auto 1fr;
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
 }
 
+.wrap {
+  width: 100%;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 0 clamp(1.25rem, 4vw, 3rem);
+}
+
 .stage {
-  display: grid;
-  justify-items: center;
-  padding: 0.75rem 1.25rem 0;
-  background: var(--calm);
-  transition: background-color 0.5s;
-}
-
-.stage.connected {
-  background: var(--connected);
-}
-
-.stage.trouble {
-  background: var(--trouble);
+  background: var(--stage);
+  transition: background-color 0.2s;
 }
 
 .bar {
   display: flex;
+  gap: 1rem;
   justify-content: space-between;
   align-items: center;
-  justify-self: stretch;
+  min-height: 4rem;
+}
+
+nav {
+  display: flex;
+  gap: 1.75rem;
+}
+
+nav button.link {
   min-height: 2.75rem;
+}
+
+nav button.link:not(:hover) {
+  text-decoration-color: transparent;
 }
 
 button.leave {
@@ -68,7 +132,7 @@ button.leave {
   padding: 0 1rem;
   border-color: var(--ink);
   background: none;
-  font-size: 0.9375rem;
+  font-size: var(--small);
 }
 
 button.lineStatus {
@@ -77,7 +141,7 @@ button.lineStatus {
   align-items: center;
   width: auto;
   min-height: 2.75rem;
-  margin: -1.5rem 0 0.5rem;
+  margin: -3rem 0 0.75rem;
   padding: 0 0.75rem;
   border: 0;
   background: none;
@@ -100,7 +164,7 @@ button.lineStatus {
 
 .mark circle {
   fill: var(--paper);
-  stroke: var(--ink);
+  stroke: var(--outline);
   stroke-width: 2.5;
 }
 
@@ -113,67 +177,78 @@ button.lineStatus {
 }
 
 .mark.checked circle {
-  fill: var(--ink);
+  fill: #0b6b45;
 }
 
 .mark.checked path {
-  stroke: var(--connected);
+  stroke: #ffffff;
 }
 
 .brand {
   margin: 0;
-  font-size: 1.125rem;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font: 800 1.5rem/1 var(--display);
+  letter-spacing: -0.03em;
 }
 
 .picture {
   display: grid;
   justify-items: center;
-  width: 100%;
+  padding-top: 0.5rem;
 }
 
 .phone {
-  width: min(100%, 19rem);
-  margin-top: 0.25rem;
+  display: block;
+  width: 100%;
 }
 
 .string,
 .hook {
   fill: none;
-  stroke: var(--ink);
-  stroke-width: 2.5;
+  stroke: var(--string);
+  stroke-width: 3;
   stroke-linecap: round;
 }
 
 .tin {
   fill: var(--tin);
-  stroke: var(--ink);
+  stroke: var(--outline);
   stroke-width: 2.5;
 }
 
 .paper {
   fill: var(--paper);
-  stroke: var(--ink);
+  stroke: var(--outline);
   stroke-width: 2;
 }
 
 .ridge {
   fill: none;
-  stroke: var(--ink);
+  stroke: var(--outline);
   stroke-width: 1.5;
 }
 
 .mouth {
   fill: var(--tin-dark);
-  stroke: var(--ink);
+  stroke: var(--outline);
   stroke-width: 2.5;
 }
 
 .canText {
   fill: #16202e;
-  font-size: 13px;
-  font-weight: 700;
+  font: 700 15px var(--display);
+}
+
+/* The two cans are never the same, so you always know which end is yours. */
+.you .paper {
+  fill: #2447c4;
+}
+
+.you .canText {
+  fill: #ffffff;
+}
+
+.them .canText {
+  font-size: 13.5px;
 }
 
 .ghost {
@@ -186,7 +261,7 @@ button.lineStatus {
 
 .parcel .sheet {
   fill: var(--paper);
-  stroke: var(--ink);
+  stroke: var(--outline);
   stroke-width: 2.5;
   stroke-linejoin: round;
 }
@@ -197,21 +272,326 @@ button.lineStatus {
 }
 
 main {
-  display: flex;
-  flex-direction: column;
   width: 100%;
-  max-width: 34rem;
+}
+
+/* One step at a time: a single column, easy to read. */
+.step {
+  max-width: 40rem;
   margin: 0 auto;
-  padding: 1.75rem 1.25rem 1.5rem;
+  padding: clamp(1.75rem, 5vw, 3.5rem) clamp(1.25rem, 4vw, 1.5rem) 3rem;
+}
+
+.hero {
+  /* Closes the hairline that rounding can leave under the picture. */
+  margin-top: -1px;
+  background: var(--stage);
+  padding: 0.5rem 0 clamp(2.5rem, 6vw, 5rem);
+}
+
+/* Yellow swallows grey and red text, so the hero uses darker ones. */
+.hero {
+  --quiet: light-dark(#3c4452, #aab4c2);
+  --warn: light-dark(#8a1f08, #ffab91);
+}
+
+.tasks {
+  display: grid;
+  gap: 2.5rem clamp(2rem, 7vw, 6rem);
+}
+
+.ticket {
+  align-self: end;
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  border-radius: 0.375rem;
+  background: var(--page);
+}
+
+.ticket p:last-child {
+  margin: 0;
+}
+
+.section {
+  padding: clamp(3.5rem, 8vw, 7rem) 0;
+}
+
+.section.tinted {
+  background: var(--wash);
+}
+
+.section .wrap > h2 {
+  max-width: 14ch;
+  margin-bottom: clamp(1.5rem, 4vw, 3rem);
+}
+
+.section h2 {
+  font-size: var(--big);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.paths {
+  display: grid;
+  gap: 2rem clamp(2rem, 7vw, 6rem);
+}
+
+figure {
+  margin: 0;
+}
+
+.path {
+  display: block;
+  width: 100%;
+  max-width: 26rem;
+  margin-bottom: 1rem;
+}
+
+.path .string {
+  stroke: var(--ink);
+}
+
+.device,
+.server {
+  fill: var(--page);
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.server {
+  fill: var(--wash);
+}
+
+.page {
+  fill: #ffcb2e;
+  stroke: #16202e;
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.path text {
+  fill: var(--quiet);
+  font: 15px var(--text);
+}
+
+.steps {
+  display: grid;
+  gap: 1.5rem clamp(1.5rem, 4vw, 3rem);
+  margin: clamp(2.5rem, 6vw, 4.5rem) 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.steps li {
+  counter-increment: step;
+  padding-top: 1rem;
+  border-top: 3px solid var(--ink);
+}
+
+.steps h3::before {
+  content: counter(step) ". ";
+}
+
+.steps p,
+.questions p {
+  max-width: 58ch;
+  margin: 0;
+}
+
+.questions {
+  display: grid;
+  gap: 2.5rem clamp(2rem, 5vw, 4rem);
+}
+
+details {
+  border-top: 1.5px solid var(--line);
+}
+
+details:last-child {
+  border-bottom: 1.5px solid var(--line);
+}
+
+summary {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 3.5rem;
+  padding: 0.75rem 0;
+  font-weight: 600;
+  line-height: 1.35;
+  list-style: none;
+  cursor: pointer;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary svg {
+  flex: none;
+  width: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.15s;
+}
+
+details[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.questions p {
+  padding-bottom: 1.25rem;
+}
+
+.maker {
+  display: grid;
+  gap: 1.5rem clamp(2rem, 6vw, 5rem);
+}
+
+.maker p {
+  max-width: 58ch;
+}
+
+.maker h2 {
+  margin-bottom: 0.75rem;
+}
+
+.role {
+  font-size: var(--lead);
+}
+
+.makerCan {
+  width: clamp(7rem, 18vw, 13rem);
+}
+
+.makerCan .paper {
+  fill: #2447c4;
+}
+
+.makerCan .string {
+  stroke: var(--ink);
+}
+
+.makerCan text {
+  fill: #ffffff;
+  font: 800 34px var(--display);
+}
+
+.makerLinks,
+.footer ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a:not(.button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+.makerLinks a {
+  color: var(--blue);
+  font-weight: 600;
+}
+
+.footer {
+  margin-top: auto;
+  border-top: 1.5px solid var(--wash);
+  font-size: var(--small);
+}
+
+.footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  justify-content: space-between;
+  align-items: center;
+  padding-block: 1.25rem;
+}
+
+.footer button.link {
+  min-height: 2.75rem;
+  padding: 0;
+  font-weight: 400;
+}
+
+.themes {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.themes legend {
+  float: left;
+  margin-right: 0.75rem;
+  padding: 0;
+}
+
+.themes label {
+  position: relative;
+  margin: 0;
+}
+
+.themes input {
+  position: absolute;
+  inset: 0;
+  min-height: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.themes span {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.75rem;
+  border-radius: 0.25rem;
+}
+
+.themes input:checked + span {
+  background: var(--wash);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font-weight: 600;
+}
+
+.themes input:focus-visible + span {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 750;
+  text-wrap: balance;
 }
 
 h1 {
-  margin: 0 0 0.75rem;
-  font-size: clamp(1.875rem, 1.4rem + 2.2vw, 2.75rem);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
+  margin: 0 0 1rem;
+  font-size: var(--big);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+
+.hero h1 {
+  font-size: var(--huge);
+  max-width: 7.2em;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+  text-wrap: wrap;
 }
 
 h1:focus {
@@ -219,14 +599,16 @@ h1:focus {
 }
 
 h2 {
-  margin: 0 0 0.25rem;
-  font-size: 1.125rem;
-  line-height: 1.3;
+  margin: 0 0 0.5rem;
+  font-size: var(--title);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
 }
 
 h3 {
-  margin: 1.25rem 0 0.25rem;
-  font-size: 1.0625rem;
+  margin: 0 0 0.5rem;
+  font: 700 var(--title) / 1.2 var(--display);
+  letter-spacing: -0.015em;
 }
 
 p {
@@ -234,13 +616,14 @@ p {
 }
 
 .lead {
-  font-size: 1.1875rem;
+  max-width: 44ch;
+  font-size: var(--lead);
   line-height: 1.45;
 }
 
 .quiet {
   color: var(--quiet);
-  font-size: 0.9375rem;
+  font-size: var(--small);
 }
 
 .quiet:empty {
@@ -286,15 +669,15 @@ button:active:not(:disabled),
 
   button.main:hover,
   .button.main:hover {
-    background: color-mix(in srgb, var(--ink) 86%, var(--page));
+    background: color-mix(in srgb, var(--action) 86%, var(--page));
   }
 }
 
 button.main,
 .button.main {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--page);
+  border-color: var(--action);
+  background: var(--action);
+  color: var(--on-action);
 }
 
 button:disabled {
@@ -335,7 +718,7 @@ button.link {
 
 :focus-visible,
 .pick:focus-within {
-  outline: 3px solid var(--good);
+  outline: 3px solid var(--blue);
   outline-offset: 3px;
 }
 
@@ -367,12 +750,6 @@ label {
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
 }
 
-.split {
-  margin: 1.5rem 0 1rem;
-  padding-top: 1.5rem;
-  border-top: 1.5px solid var(--wash);
-}
-
 .ways {
   display: grid;
   grid-template-columns: minmax(8rem, 11rem) 1fr;
@@ -396,11 +773,8 @@ label {
 
 .number {
   margin: 0.5rem 0 1.25rem;
-  font-size: 5.5rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: 0.04em;
+  font: 800 clamp(5rem, 22vw, 8rem) / 1 var(--display);
+  letter-spacing: 0.02em;
 }
 
 .time {
@@ -443,7 +817,7 @@ svg.sheet text {
 }
 
 svg.sheet.risky {
-  fill: var(--trouble);
+  fill: var(--risky);
 }
 
 progress {
@@ -485,12 +859,6 @@ progress::-moz-progress-bar {
   color: var(--warn);
 }
 
-footer {
-  margin-top: auto;
-  padding-top: 2rem;
-  font-size: 0.9375rem;
-}
-
 dialog {
   width: min(100% - 2rem, 34rem);
   max-height: calc(100dvh - 2rem);
@@ -499,7 +867,7 @@ dialog {
   border-radius: 0.5rem;
   background: var(--page);
   color: var(--ink);
-  font-size: 1.0625rem;
+  font-size: var(--body);
 }
 
 .dialogBody {
@@ -522,8 +890,8 @@ dialog button.close {
 }
 
 dialog h2 {
-  margin-bottom: 0.75rem;
-  font-size: 1.5rem;
+  margin-bottom: 1rem;
+  font-size: 1.75rem;
 }
 
 dialog button {
@@ -539,9 +907,9 @@ dialog::backdrop {
   inset: 0;
   display: grid;
   place-items: center;
-  background: var(--connected);
-  font-size: clamp(2rem, 6vw, 4rem);
-  font-weight: 700;
+  background: var(--drop);
+  font: 800 var(--huge) / 1 var(--display);
+  letter-spacing: -0.04em;
   pointer-events: none;
 }
 
@@ -553,32 +921,67 @@ dialog::backdrop {
 
   .dropHint::after {
     content: "Up to 50 MB.";
-    font-size: 0.9375rem;
+    font-size: var(--small);
+  }
+}
+
+/* Small phones have no room for the menu; the footer has the same links. */
+@media (max-width: 40rem) {
+  nav {
+    display: none;
+  }
+}
+
+/* Side by side the drawings share a height; stacked, that leaves a hole. */
+@media (max-width: 47.99rem) {
+  figure + figure .path {
+    margin-top: -3rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  .maker {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+  }
+
+  .paths {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 
 @media (min-width: 60rem) {
-  #root {
-    grid-template: 1fr / minmax(24rem, 5fr) 7fr;
+  /* Sending the link on the left, showing it on the right. */
+  .step:has(.share) {
+    max-width: 72rem;
+    padding-inline: clamp(1.25rem, 4vw, 3rem);
   }
 
-  .stage {
-    position: sticky;
-    top: 0;
-    grid-template-rows: auto 1fr;
-    align-items: center;
-    height: 100dvh;
-    padding: 2rem;
+  .share {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
   }
 
-  .phone {
-    width: min(100%, 32rem);
+  .share .ways {
     margin: 0;
+    align-content: start;
   }
 
-  main {
-    padding: 6rem 3rem 2rem;
-    margin: 0 auto;
+  .tasks {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+
+  .section .questions {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .hero .pick {
+    max-width: 24rem;
   }
 }
 

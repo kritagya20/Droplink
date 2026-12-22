@@ -35,32 +35,34 @@ export function HomeScreen({ invite, damagedLink, problem, onFiles, onCreate, on
     );
   }
   return (
-    <View title="Hand someone a file">
-      <p className="lead">Straight from your device to theirs, with no account and no upload. You both keep this page open while it moves.</p>
-      {damagedLink && (
-        <p className="warn" role="alert">
-          That link is missing its last part. Ask for it again, and copy all of it.
-        </p>
-      )}
-      <FileButton label="Choose a file" onFiles={onFiles} />
-      <p className="quiet dropHint">or drop it anywhere on this page. Up to 50 MB.</p>
-      {problem !== "" && (
-        <p className="warn" role="alert" data-testid="home__problem_text">
-          {problem}
-        </p>
-      )}
-      <div className="split">
-        <h2>Getting a file?</h2>
+    <div className="wrap tasks">
+      <View title="Hand someone a file">
+        <p className="lead">Straight from your device to theirs. No account, and nothing is uploaded.</p>
+        {damagedLink && (
+          <p className="warn" role="alert">
+            That link is missing its last part. Ask for it again, and copy all of it.
+          </p>
+        )}
+        <FileButton label="Choose a file" onFiles={onFiles} />
+        <p className="quiet dropHint">or drop it anywhere on this page. Up to 50 MB.</p>
+        {problem !== "" && (
+          <p className="warn" role="alert" data-testid="home__problem_text">
+            {problem}
+          </p>
+        )}
+      </View>
+      <section className="ticket" aria-labelledby="get-title">
+        <h2 id="get-title">Getting a file?</h2>
         <TypedCode onJoin={onJoin} />
         <p>
           No code yet?{" "}
           <button type="button" className="link" data-testid="home__create_btn" onClick={onCreate}>
-            Invite them to connect with you
+            Invite them instead
           </button>
         </p>
-      </div>
-      <p className="quiet">Connecting lets the two devices see each other’s internet address.</p>
-    </View>
+        <p className="quiet">When you connect, both devices see each other’s internet address.</p>
+      </section>
+    </div>
   );
 }
 
