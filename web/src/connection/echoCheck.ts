@@ -1,6 +1,3 @@
-// Plain TypeScript (no React): Phase 0 connection check against the server's
-// /ws echo route.
-
 /** The message sent to the server; the echo must match it exactly. */
 export const ECHO_PROBE = "droplink-echo-check";
 
@@ -39,10 +36,7 @@ function openBrowserSocket(url: string): SocketLike {
   return socket;
 }
 
-/**
- * Opens a WebSocket, sends ECHO_PROBE and waits for the same text back.
- * Always closes the socket and clears its timer before resolving.
- */
+/** Sends ECHO_PROBE and waits for the same text back; always closes the socket. */
 export function checkEcho(
   url: string,
   openSocket: (url: string) => SocketLike = openBrowserSocket,

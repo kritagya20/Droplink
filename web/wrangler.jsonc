@@ -1,5 +1,4 @@
-// Cloudflare Workers static assets.
-// Only files from the Vite build are served; there is no Worker script.
+// Cloudflare Workers static assets: serves the Vite build, with no Worker script.
 {
   "name": "droplink-web",
   "compatibility_date": "2026-12-01",

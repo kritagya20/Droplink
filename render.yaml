@@ -1,6 +1,5 @@
 # Render Blueprint for the Droplink pairing server.
-# Secrets and per-deploy values are marked sync: false: Render asks for them
-# in the dashboard and never stores them in this file.
+# sync: false means the value is typed into Render and never stored here.
 services:
   - type: web
     name: droplink-server

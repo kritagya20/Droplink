@@ -1,7 +1,4 @@
 // Command server runs the Droplink pairing server.
-//
-// Phase 0: it serves /health and a /ws echo, to prove the live website can
-// open a WebSocket to the live server.
 package main
 
 import (
@@ -19,13 +16,11 @@ import (
 	"github.com/kritagya20/droplink/server/internal/ws"
 )
 
-// shutdownTimeout is how long open connections get to finish when Render
-// stops the server.
+// shutdownTimeout is how long open connections get to finish on shutdown.
 const shutdownTimeout = 10 * time.Second
 
+// main sets up JSON logging and runs the server.
 func main() {
-	// One JSON log line per event, written to standard output, which Render
-	// shows in its Logs tab.
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
 
 	if err := run(logger); err != nil {
@@ -34,7 +29,7 @@ func main() {
 	}
 }
 
-// run holds the real work, so main stays tiny and every error has one exit.
+// run starts the server and blocks until it fails or is told to stop.
 func run(logger *slog.Logger) error {
 	cfg, err := config.Load()
 	if err != nil {
@@ -45,21 +40,17 @@ func run(logger *slog.Logger) error {
 		Addr:    fmt.Sprintf(":%d", cfg.Port),
 		Handler: newRouter(cfg, logger),
 		// Every wait has a limit, so slow clients cannot hold the server.
-		// WebSocket connections set their own read and write deadlines once
-		// accepted; these cover the HTTP part before that.
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
 
-	// ctx is cancelled when the process receives Ctrl+C (SIGINT) or the
-	// stop signal Render sends (SIGTERM).
+	// ctx is cancelled on Ctrl+C or Render's stop signal (SIGTERM).
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	// Start the server in its own goroutine, so this one can wait for a stop
-	// signal at the same time.
+	// Serve in a goroutine, so this one can wait for the stop signal.
 	serveErr := make(chan error, 1)
 	go func() {
 		logger.Info("server started", "port", cfg.Port)
@@ -89,7 +80,7 @@ func newRouter(cfg config.Config, logger *slog.Logger) http.Handler {
 	return mux
 }
 
-// handleHealth tells Render the server is up. It reveals nothing else.
+// handleHealth tells Render the server is up.
 func handleHealth(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")

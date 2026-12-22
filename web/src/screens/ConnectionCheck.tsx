@@ -18,8 +18,7 @@ const failureText: Record<Exclude<EchoResult, { ok: true }>["reason"], string> =
 /** Phase 0 screen: one button that proves the site can reach the server. */
 export function ConnectionCheck() {
   const [status, setStatus] = useState<Status>({ kind: "idle" });
-  // A ref changes immediately, unlike state, so a fast double tap cannot
-  // start two checks.
+  // A ref changes at once, unlike state, so a double tap cannot start two checks.
   const busy = useRef(false);
 
   const runCheck = async () => {
@@ -60,6 +59,7 @@ export function ConnectionCheck() {
   );
 }
 
+/** Turns the current status into the text shown on screen. */
 function statusText(status: Status): string {
   switch (status.kind) {
     case "idle":

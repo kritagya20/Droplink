@@ -1,7 +1,4 @@
-// Package config reads the server's settings from environment variables.
-//
-// Settings never come from files in the repository, so no key can be
-// committed by mistake. Load refuses unsafe values instead of guessing.
+// Package config reads and checks the server's settings from environment variables.
 package config
 
 import (
@@ -13,13 +10,9 @@ import (
 	"strings"
 )
 
-// Config holds every setting the server needs. It is built once at start-up
-// and never changed afterwards.
+// Config holds every setting the server needs.
 type Config struct {
-	// Port is the TCP port to listen on. Render sets PORT for us.
-	Port int
-	// AllowedOrigins lists the exact website addresses (scheme and host)
-	// that may open a WebSocket, for example "https://droplink.example".
+	Port           int
 	AllowedOrigins []string
 }
 
@@ -28,14 +21,12 @@ var ErrNoOrigins = errors.New("ALLOWED_ORIGINS must list at least one origin")
 
 const defaultPort = 8080
 
-// Load reads the environment and returns a checked Config.
-// It returns an error, and the server must not start, if a value is unsafe.
+// Load reads the environment and refuses unsafe values.
 func Load() (Config, error) {
 	return load(os.Getenv)
 }
 
-// load does the work of Load. It takes the lookup function as an argument so
-// tests can pass fake environments without touching the real one.
+// load does the work of Load, with a lookup function that tests can fake.
 func load(getenv func(string) string) (Config, error) {
 	port, err := parsePort(getenv("PORT"))
 	if err != nil {
@@ -50,6 +41,7 @@ func load(getenv func(string) string) (Config, error) {
 	return Config{Port: port, AllowedOrigins: origins}, nil
 }
 
+// parsePort returns the port, or the default when unset.
 func parsePort(raw string) (int, error) {
 	if raw == "" {
 		return defaultPort, nil
@@ -61,9 +53,7 @@ func parsePort(raw string) (int, error) {
 	return port, nil
 }
 
-// parseOrigins splits a comma-separated list and checks each entry is a bare
-// origin: http or https, a host, and nothing else. "*" is refused because it
-// would let any website use our server.
+// parseOrigins splits a comma-separated list into checked origins.
 func parseOrigins(raw string) ([]string, error) {
 	var origins []string
 	for _, part := range strings.Split(raw, ",") {
@@ -83,6 +73,7 @@ func parseOrigins(raw string) ([]string, error) {
 	return origins, nil
 }
 
+// normalizeOrigin accepts only scheme and host; a wildcard would let any website in.
 func normalizeOrigin(raw string) (string, error) {
 	if strings.ContainsAny(raw, "*?[") {
 		return "", fmt.Errorf("ALLOWED_ORIGINS entry %q: wildcards are not allowed", raw)

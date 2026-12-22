@@ -18,8 +18,7 @@ import (
 
 const allowedOrigin = "https://droplink.example"
 
-// startServer runs the echo handler on a local test server and returns its
-// ws:// address. The server stops when the test ends.
+// startServer runs the echo handler on a test server and returns its ws:// address.
 func startServer(t *testing.T) string {
 	t.Helper()
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
@@ -83,8 +82,7 @@ func TestRefusesOtherOrigins(t *testing.T) {
 	}
 }
 
-// The real server has short HTTP read and write timeouts. A WebSocket must
-// outlive them, otherwise every idle connection drops after a few seconds.
+// A WebSocket must outlive the server's short HTTP timeouts, or idle connections would drop.
 func TestOutlivesHTTPServerTimeouts(t *testing.T) {
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	srv := httptest.NewUnstartedServer(NewEchoHandler([]string{allowedOrigin}, logger))

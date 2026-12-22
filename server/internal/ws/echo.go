@@ -1,7 +1,4 @@
-// Package ws handles WebSocket connections.
-//
-// In Phase 0 it only echoes messages back, to prove a browser on our website
-// can reach the live server. Pairing messages replace the echo in Phase 2.
+// Package ws handles WebSocket connections; for now it only echoes messages back.
 package ws
 
 import (
@@ -25,25 +22,20 @@ const (
 	writeTimeout = 10 * time.Second
 )
 
-// EchoHandler accepts WebSocket connections from allowed origins and sends
-// every message straight back.
+// EchoHandler echoes messages for connections from allowed origins.
 type EchoHandler struct {
 	allowedOrigins []string
 	logger         *slog.Logger
 }
 
-// NewEchoHandler returns a handler that only accepts the given origins.
-// Each origin must already be checked and normalized by the config package.
+// NewEchoHandler returns a handler for origins already checked by the config package.
 func NewEchoHandler(allowedOrigins []string, logger *slog.Logger) *EchoHandler {
 	return &EchoHandler{allowedOrigins: allowedOrigins, logger: logger}
 }
 
-// ServeHTTP makes EchoHandler an http.Handler, so it can be registered on a
-// route like any other handler.
+// ServeHTTP checks the origin, upgrades to a WebSocket and echoes until it closes.
 func (h *EchoHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	// Check the Origin ourselves first: it must be present and match one of
-	// our exact origins. Only browsers send a trustworthy Origin, so this
-	// stops other websites, not scripts; later limits must still hold.
+	// This stops other websites, not scripts, so later limits must still hold.
 	origin := r.Header.Get("Origin")
 	if !slices.Contains(h.allowedOrigins, origin) {
 		h.logger.Warn("ws refused", "reason", "origin_not_allowed")
@@ -51,12 +43,8 @@ func (h *EchoHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Accept takes over the network connection ("hijacks" it). Go clears
-	// the http.Server's read and write timeouts at that moment, so from here
-	// on echoLoop sets its own limit on every read and write.
+	// Accept clears the server's HTTP timeouts, so echoLoop sets its own on every read and write.
 	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{
-		// The library checks the origin again; giving it the same list
-		// keeps both checks in agreement.
 		OriginPatterns: h.allowedOrigins,
 	})
 	if err != nil {
@@ -64,7 +52,6 @@ func (h *EchoHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.logger.Warn("ws refused", "reason", "handshake_failed")
 		return
 	}
-	// CloseNow runs when this function returns, whatever path it takes.
 	defer conn.CloseNow()
 
 	conn.SetReadLimit(MaxMessageBytes)
@@ -77,8 +64,7 @@ func (h *EchoHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	logger.Info("ws closed", "reason", reason)
 }
 
-// echoLoop reads messages and writes each one back until the connection ends.
-// It returns a short reason for the log.
+// echoLoop sends each message back until the connection ends, and returns the reason.
 func echoLoop(ctx context.Context, conn *websocket.Conn) string {
 	for {
 		readCtx, cancelRead := context.WithTimeout(ctx, SilenceTimeout)
@@ -97,8 +83,7 @@ func echoLoop(ctx context.Context, conn *websocket.Conn) string {
 	}
 }
 
-// closeReason turns a read error into a fixed word, so logs never contain
-// error text that could include data from the client.
+// closeReason maps an error to a fixed word, so logs never contain client data.
 func closeReason(err error) string {
 	switch {
 	case errors.Is(err, context.DeadlineExceeded):

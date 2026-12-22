@@ -1,13 +1,4 @@
-// Plain TypeScript (no React) so it can be tested without a screen.
-
-/**
- * Turns the public server address (VITE_SERVER_URL) into the WebSocket
- * address of its /ws route.
- *
- * https → wss and http → ws. Any other scheme, a path, a query, a fragment or
- * a username is refused, so a typo in the setting fails loudly instead of
- * connecting somewhere unexpected.
- */
+/** Turns VITE_SERVER_URL into the /ws address, and refuses anything but scheme and host. */
 export function websocketUrl(serverUrl: string | undefined): string {
   if (serverUrl === undefined || serverUrl.trim() === "") {
     throw new Error("VITE_SERVER_URL is not set");
