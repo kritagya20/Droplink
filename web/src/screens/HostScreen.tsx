@@ -1,52 +1,66 @@
 import { useState } from "react";
 import type { JoinPrompt, SessionState } from "../connection/session";
 import { Countdown } from "./Countdown";
+import { FileCard } from "./FileCard";
 import { showCode } from "./HomeScreen";
 import { QrCode } from "./QrCode";
+import { View } from "./View";
 
 interface Props {
   state: Extract<SessionState, { kind: "hosting" }>;
+  /** The file that goes out once they are here, if one was chosen. */
+  file: { name: string; size: number } | null;
   onAnswer: (answer: "approve" | "deny") => void;
   onLeave: () => void;
 }
 
 /** The creator's screen: share the invitation, then answer whoever asks. */
-export function HostScreen({ state, onAnswer, onLeave }: Props) {
+export function HostScreen({ state, file, onAnswer, onLeave }: Props) {
   if (state.request !== null) return <RequestPrompt request={state.request} onAnswer={onAnswer} />;
   return (
-    <section>
-      <h2>Invite the other device</h2>
-      <QrCode text={state.link} label="QR code with the invitation link" />
-      <CopyLink link={state.link} />
-      <p>Or type this code there. A typed code works, but only the link or QR code lets us check for tampering.</p>
-      <p className="code" data-testid="host__code_text">
-        {showCode(state.code)}
+    <View title={file === null ? "Bring them here" : "Now bring them here"}>
+      {file !== null && <FileCard {...file} />}
+      <p className="lead">
+        <strong>Keep this page open.</strong>{" "}
+        {file === null ? "The link brings them straight to this device, so it stops working if you close the page." : "The file is still on your device and leaves from here."}
       </p>
-      <p role="status">
+      <ShareLink link={state.link} />
+      <div className="ways">
+        <QrCode text={state.link} label="QR code with the invitation link" />
+        <div>
+          <h2>Are they next to you?</h2>
+          <p>Let them scan this with their phone’s camera.</p>
+          <h2>On the phone with them?</h2>
+          <p>Read them this code:</p>
+          <p className="code" data-testid="host__code_text">
+            {showCode(state.code)}
+          </p>
+          <p className="quiet">With a typed code we cannot check that nobody is in between.</p>
+        </div>
+      </div>
+      <p role="status" className="quiet">
         {state.online ? (
           <>
-            Waiting. Valid for <Countdown until={state.expiresAt} />
+            Works for one person, for the next <Countdown until={state.expiresAt} />.
           </>
         ) : (
-          "Connection lost. Reconnecting…"
+          "Your connection dropped. Getting it back…"
         )}
       </p>
       <button type="button" data-testid="host__cancel_btn" onClick={onLeave}>
         Cancel
       </button>
-    </section>
+    </View>
   );
 }
 
 function RequestPrompt({ request, onAnswer }: { request: JoinPrompt; onAnswer: Props["onAnswer"] }) {
   return (
-    <section role="alert">
-      <h2>Someone wants to connect</h2>
-      <p>Their screen must show this number:</p>
-      <p className="code" data-testid="host__check_text">
+    <View title="Is this them?">
+      <p className="lead">Someone opened your invitation. Ask what number they see. It should be:</p>
+      <p className="number" data-testid="host__check_text">
         {request.check}
       </p>
-      <p>If you cannot confirm it, refuse.</p>
       <button
         type="button"
         className="main"
@@ -54,34 +68,54 @@ function RequestPrompt({ request, onAnswer }: { request: JoinPrompt; onAnswer: P
         disabled={request.answered}
         onClick={() => onAnswer("approve")}
       >
-        The number matches, let them in
+        Same number, let them in
       </button>
       <button type="button" data-testid="host__deny_btn" disabled={request.answered} onClick={() => onAnswer("deny")}>
-        Refuse
+        Not the same, or not sure
       </button>
-      <p className="note">
-        <Countdown until={request.expiresAt} /> left to answer
+      <p className="quiet">
+        They get nothing until you answer. <Countdown until={request.expiresAt} /> left.
       </p>
-    </section>
+    </View>
   );
 }
 
-function CopyLink({ link }: { link: string }) {
+function ShareLink({ link }: { link: string }) {
   const [note, setNote] = useState("");
+  const canShare = typeof navigator.share === "function";
+  const share = async () => {
+    try {
+      await navigator.share({ url: link });
+    } catch {
+      // Closing the share menu is not a problem worth a message.
+    }
+  };
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
-      setNote("Copied. Send it only to the person you want to connect with.");
+      setNote("Copied. Paste it in your chat with them, and with nobody else.");
     } catch {
-      setNote("Copying is blocked here. Use the QR code or the typed code.");
+      setNote("Your browser blocked copying. Use the QR code or the typed code instead.");
     }
   };
   return (
     <>
-      <button type="button" className="main" data-testid="host__copyLink_btn" onClick={() => void copy()}>
-        Copy link
-      </button>
-      <p className="note" role="status">
+      <div className="row even">
+        {canShare && (
+          <button type="button" className="main" data-testid="host__share_btn" onClick={() => void share()}>
+            Send the link
+          </button>
+        )}
+        <button
+          type="button"
+          className={canShare ? undefined : "main"}
+          data-testid="host__copyLink_btn"
+          onClick={() => void copy()}
+        >
+          Copy the link
+        </button>
+      </div>
+      <p className="quiet" role="status">
         {note}
       </p>
     </>

@@ -1,45 +1,66 @@
 import { useState, type FormEvent } from "react";
 import { parseTyped, type Invite } from "../connection/invite";
+import { FileButton } from "./pickFile";
+import { View } from "./View";
 
 interface Props {
   /** Set when the page was opened from a link or QR code. */
   invite: Invite | null;
+  damagedLink: boolean;
+  problem: string;
+  onFiles: (files: File[]) => void;
   onCreate: () => void;
   onJoin: (invite: Invite) => void;
   onForgetInvite: () => void;
 }
 
-/** First screen: start a room, or join one. */
-export function HomeScreen({ invite, onCreate, onJoin, onForgetInvite }: Props) {
+/** First screen: hand over a file, get one, or answer an invitation. */
+export function HomeScreen({ invite, damagedLink, problem, onFiles, onCreate, onJoin, onForgetInvite }: Props) {
   // Chat apps open links to build previews, so nothing happens until a person presses Join.
   if (invite !== null) {
     return (
-      <section>
-        <h2>Join this device?</h2>
-        <p>You opened an invitation. The other person will be asked to let you in.</p>
-        <p className="code small">{showCode(invite.code)}</p>
+      <View title="Someone wants to connect with you">
+        <p className="lead">Join to get a file from them, or to send one. You decide about each file before it moves.</p>
         <button type="button" className="main" data-testid="home__joinInvite_btn" onClick={() => onJoin(invite)}>
           Join
         </button>
         <button type="button" data-testid="home__forgetInvite_btn" onClick={onForgetInvite}>
           Not now
         </button>
-        <AddressNote />
-      </section>
+        <p className="quiet">
+          Only join if you know who sent this. The two devices will see each other’s internet address. Invitation{" "}
+          {showCode(invite.code)}.
+        </p>
+      </View>
     );
   }
   return (
-    <>
-      <section>
-        <h2>Connect two devices</h2>
-        <p>Start here, then open the link, scan the QR code or type the code on the other device.</p>
-        <button type="button" className="main" data-testid="home__create_btn" onClick={onCreate}>
-          Start
-        </button>
-      </section>
-      <TypedCode onJoin={onJoin} />
-      <AddressNote />
-    </>
+    <View title="Hand someone a file">
+      <p className="lead">Straight from your device to theirs, with no account and no upload. You both keep this page open while it moves.</p>
+      {damagedLink && (
+        <p className="warn" role="alert">
+          That link is missing its last part. Ask for it again, and copy all of it.
+        </p>
+      )}
+      <FileButton label="Choose a file" onFiles={onFiles} />
+      <p className="quiet dropHint">or drop it anywhere on this page. Up to 50 MB.</p>
+      {problem !== "" && (
+        <p className="warn" role="alert" data-testid="home__problem_text">
+          {problem}
+        </p>
+      )}
+      <div className="split">
+        <h2>Getting a file?</h2>
+        <TypedCode onJoin={onJoin} />
+        <p>
+          No code yet?{" "}
+          <button type="button" className="link" data-testid="home__create_btn" onClick={onCreate}>
+            Invite them to connect with you
+          </button>
+        </p>
+      </div>
+      <p className="quiet">Connecting lets the two devices see each other’s internet address.</p>
+    </View>
   );
 }
 
@@ -53,10 +74,9 @@ function TypedCode({ onJoin }: { onJoin: (invite: Invite) => void }) {
     else onJoin(invite);
   };
   return (
-    <section>
-      <h2>Have a code?</h2>
-      <form onSubmit={submit} noValidate>
-        <label htmlFor="code">Code from the other device</label>
+    <form onSubmit={submit} noValidate>
+      <label htmlFor="code">Type the code from their screen, or paste their link</label>
+      <div className="row">
         <input
           id="code"
           data-testid="home__code_input"
@@ -72,21 +92,17 @@ function TypedCode({ onJoin }: { onJoin: (invite: Invite) => void }) {
           aria-invalid={wrong}
           aria-describedby={wrong ? "code-error" : undefined}
         />
-        {wrong && (
-          <p id="code-error" className="warn" role="alert">
-            A code has 8 letters and numbers.
-          </p>
-        )}
         <button type="submit" data-testid="home__join_btn">
           Join
         </button>
-      </form>
-    </section>
+      </div>
+      {wrong && (
+        <p id="code-error" className="warn" role="alert">
+          That does not look right. A code has 8 letters and numbers, like ABCD-1234.
+        </p>
+      )}
+    </form>
   );
-}
-
-function AddressNote() {
-  return <p className="note">Connecting directly lets each device see the other’s internet address.</p>;
 }
 
 /** Splits a code in two halves, so it is easier to read aloud. */

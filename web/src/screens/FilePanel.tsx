@@ -1,16 +1,23 @@
-import { useEffect, useRef, useState, type DragEvent } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { extensionOf } from "../transfer/fileName";
 import type { Outcome, ReceivedFile, Slot, Transfer, TransferState } from "../transfer/transfer";
+import { FileCard } from "./FileCard";
+import { FileButton } from "./pickFile";
 import { sizeText } from "./sizeText";
+import { addSample, timeLeft, type Sample } from "./timeLeft";
 
 interface Props {
   state: TransferState;
   transfer: Transfer;
+  problem: string;
+  onFiles: (files: File[]) => void;
 }
 
 /** Everything about sending and receiving one file. */
-export function FilePanel({ state, transfer }: Props) {
+export function FilePanel({ state, transfer, problem, onFiles }: Props) {
   const { slot, last, next, received } = state;
   useAwake(slot.kind === "sending" || slot.kind === "receiving");
+  const canPick = slot.kind === "free" && next === null;
   return (
     <>
       {received !== null && <SaveFile file={received} />}
@@ -18,30 +25,52 @@ export function FilePanel({ state, transfer }: Props) {
       <Current slot={slot} transfer={transfer} replacesFile={received !== null} />
       {next !== null && (
         <div className="block">
-          <p>
-            Next: <bdi className="file">{next.name}</bdi> ({sizeText(next.size)}) will be offered when it can be.
-          </p>
+          <FileCard {...next} />
+          <p className="quiet">Ready. We will offer it to them as soon as we can.</p>
           <button type="button" data-testid="file__forgetNext_btn" onClick={() => transfer.forgetNext()}>
             Do not send it
           </button>
         </div>
       )}
-      <Picker hidden={slot.kind !== "free" || next !== null} onPick={(file) => transfer.send(file)} />
+      {/* Hidden instead of removed: a phone may reconnect while its file chooser is open. */}
+      <div className="block" hidden={!canPick}>
+        <FileButton
+          label={last === null && received === null ? "Choose a file" : "Send another file"}
+          main={received === null}
+          onFiles={onFiles}
+        />
+        <p className="quiet dropHint">or drop it anywhere on this page. Up to 50 MB.</p>
+        {last === null && received === null && <p className="quiet">Waiting for something from them? It will show up here.</p>}
+        {problem !== "" && (
+          <p className="warn" role="alert">
+            {problem}
+          </p>
+        )}
+      </div>
     </>
   );
 }
 
 /** Lets a person save a file that arrived; it is never opened here. */
 export function SaveFile({ file }: { file: ReceivedFile }) {
+  const [saved, setSaved] = useState(false);
   return (
     <div className="block">
-      <p className="good" role="status" data-testid="file__received_text">
-        Arrived complete: <bdi className="file">{file.name}</bdi> ({sizeText(file.size)})
-      </p>
-      <a className="button main" href={file.url} download={file.name} data-testid="file__save_btn">
-        Save file
+      <FileCard {...file} />
+      <a
+        className={saved ? "button" : "button main"}
+        href={file.url}
+        download={file.name}
+        data-testid="file__save_btn"
+        onClick={() => setSaved(true)}
+      >
+        {saved ? "Save it again" : "Save to this device"}
       </a>
-      <p className="note">Complete does not mean safe. Open it only if you trust the sender.</p>
+      <p className="quiet" role="status" data-testid="file__received_text">
+        {saved
+          ? "Look in your downloads. If it is not there, save it again before you close this page."
+          : "Every byte arrived. We cannot tell if it is safe, so open it only if you trust the sender."}
+      </p>
     </div>
   );
 }
@@ -49,7 +78,7 @@ export function SaveFile({ file }: { file: ReceivedFile }) {
 function Current({ slot, transfer, replacesFile }: { slot: Slot; transfer: Transfer; replacesFile: boolean }) {
   const cancel = (
     <button type="button" data-testid="file__cancel_btn" onClick={() => transfer.cancel()}>
-      Cancel transfer
+      Cancel
     </button>
   );
   switch (slot.kind) {
@@ -58,16 +87,7 @@ function Current({ slot, transfer, replacesFile }: { slot: Slot; transfer: Trans
     case "incoming":
       return (
         <div className="block">
-          <h3>They want to send you a file</h3>
-          <p>
-            <bdi className="file" data-testid="file__name_text">
-              {slot.name}
-            </bdi>
-          </p>
-          <p data-testid="file__type_text">
-            {slot.type.label}
-            {slot.extension === "" ? ", no extension" : <>, ends in <strong>.{slot.extension}</strong></>}, {sizeText(slot.size)}
-          </p>
+          <FileCard name={slot.name} size={slot.size} />
           {slot.type.warning !== null && (
             <p className="warn" role="alert" data-testid="file__warning_text">
               {slot.type.warning}
@@ -76,40 +96,29 @@ function Current({ slot, transfer, replacesFile }: { slot: Slot; transfer: Trans
           {replacesFile && <p className="warn">Save the file above first. Accepting this one removes it.</p>}
           <button
             type="button"
-            className="main"
+            // A risky file should not have the more inviting button.
+            className={slot.type.warning === null ? "main" : undefined}
             data-testid="file__accept_btn"
             disabled={!slot.ready}
             onClick={() => transfer.accept()}
           >
-            Accept file
+            Accept {extensionOf(slot.name) === "" ? "this file" : `this .${extensionOf(slot.name)} file`}
           </button>
           <button type="button" data-testid="file__reject_btn" onClick={() => transfer.cancel()}>
-            Refuse
+            No thanks
           </button>
+          <p className="quiet">Nothing has been sent yet.</p>
         </div>
       );
     case "sending":
-    case "receiving": {
-      const label = slot.kind === "sending" ? "Sending" : "Receiving";
-      const waiting = slot.kind === "sending" && slot.percent === 100;
-      return (
-        <div className="block">
-          <p>
-            {label} <bdi className="file">{slot.name}</bdi> ({sizeText(slot.size)})
-          </p>
-          <progress max={100} value={slot.percent} aria-label={label} />
-          <p data-testid="file__progress_text">
-            {waiting ? "Waiting for the other device to finish…" : `${slot.percent}%. Keep this page open.`}
-          </p>
-          {cancel}
-        </div>
-      );
-    }
+    case "receiving":
+      return <Moving key={slot.kind} slot={slot}>{cancel}</Moving>;
     default:
       return (
         <div className="block">
+          <FileCard name={slot.name} size={slot.size} />
           <p role="status" data-testid="file__step_text">
-            {stepTexts[slot.kind]} <bdi className="file">{slot.name}</bdi> ({sizeText(slot.size)})
+            {stepTexts[slot.kind]}
           </p>
           {slot.kind !== "stopping" && cancel}
         </div>
@@ -118,11 +127,39 @@ function Current({ slot, transfer, replacesFile }: { slot: Slot; transfer: Trans
 }
 
 const stepTexts = {
-  preparing: "Reading",
-  offered: "Waiting for them to accept",
-  checking: "Checking",
-  stopping: "Stopping",
+  preparing: "Getting it ready…",
+  offered: "Waiting for them to accept. Nothing moves until they do.",
+  checking: "Making sure every byte is right…",
+  stopping: "Letting the other device know…",
 };
+
+function Moving({ slot, children }: { slot: Extract<Slot, { percent: number }>; children: ReactNode }) {
+  const { percent, size, name, kind } = slot;
+  const bytes = (size * percent) / 100;
+  const [samples, setSamples] = useState<Sample[]>([]);
+  useEffect(() => {
+    setSamples((old) => addSample(old, { at: performance.now(), bytes }));
+  }, [bytes]);
+  const left = timeLeft(samples, size);
+  return (
+    <div className="block">
+      <FileCard name={name} size={size} />
+      <progress max={100} value={percent} aria-label={kind === "sending" ? "Sending" : "Receiving"} />
+      <p className="progressText" data-testid="file__progress_text">
+        {percent === 100 ? (
+          "All sent. They are checking it…"
+        ) : (
+          <>
+            <strong>{percent}%</strong> {sizeText(bytes)} of {sizeText(size)}
+            {left !== "" && `, ${left}`}
+          </>
+        )}
+      </p>
+      <p className="quiet">Both of you: keep this page open and the screen on.</p>
+      {children}
+    </div>
+  );
+}
 
 function LastResult({ last, onAgain }: { last: Outcome; onAgain: (file: File) => void }) {
   const { file } = last;
@@ -130,7 +167,7 @@ function LastResult({ last, onAgain }: { last: Outcome; onAgain: (file: File) =>
   return (
     <div className="block">
       <p className={good ? "good" : "warn"} role="status" data-testid="file__result_text">
-        {resultTexts[last.result]} <bdi className="file">{last.name}</bdi>
+        <bdi className="fileName">{last.name}</bdi> {resultTexts[last.result]}
       </p>
       {file !== null && (
         <button type="button" data-testid="file__again_btn" onClick={() => onAgain(file)}>
@@ -142,56 +179,20 @@ function LastResult({ last, onAgain }: { last: Outcome; onAgain: (file: File) =>
 }
 
 const resultTexts: Record<Outcome["result"], string> = {
-  sent: "Sent, and it arrived complete:",
-  arrived_anyway: "You cancelled, but it had already arrived:",
-  refused: "They refused:",
-  withdrawn: "They took back:",
-  you_stopped: "You cancelled:",
-  they_stopped: "They cancelled:",
-  interrupted: "The connection dropped, so this did not arrive:",
-  damaged: "It arrived damaged and was thrown away:",
-  read_failed: "This could not be read on the sender’s device:",
-  empty: "This file is empty:",
-  too_big: "Over the limit of 50 MB:",
-  too_many: "Too many offers. Wait a minute, then try again:",
-  no_memory: "This device has too little free memory for:",
+  sent: "arrived, every byte of it. They still need to save it, so give them a moment before you disconnect.",
+  arrived_anyway: "had already arrived when you cancelled.",
+  refused: "was turned down.",
+  withdrawn: "was taken back before you answered.",
+  you_stopped: "was cancelled.",
+  they_stopped: "was cancelled on the other side.",
+  interrupted: "did not make it, because the connection dropped.",
+  damaged: "arrived damaged, so it was thrown away.",
+  read_failed: "could not be read on the sender’s device. It may have been moved or changed.",
+  empty: "is empty.",
+  too_big: "is over 50 MB.",
+  too_many: "has to wait: that was a lot of offers. Try again in a minute.",
+  no_memory: "does not fit in this device’s free memory. Close some apps, then ask for it again.",
 };
-
-/** Stays on the page while hidden, because a phone may reconnect while its file chooser is open. */
-function Picker({ hidden, onPick }: { hidden: boolean; onPick: (file: File) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-  const [problem, setProblem] = useState("");
-  const pick = (files: FileList | null) => {
-    const [file] = files ?? [];
-    setProblem(files !== null && files.length > 1 ? "One file at a time, please." : "");
-    if (file !== undefined && files?.length === 1) onPick(file);
-  };
-  const drop = (event: DragEvent) => {
-    event.preventDefault();
-    pick(event.dataTransfer.files);
-  };
-  return (
-    <div className="drop" hidden={hidden} onDrop={drop} onDragOver={(event) => event.preventDefault()}>
-      <label htmlFor="file">Send a file, up to 50 MB</label>
-      <input
-        id="file"
-        ref={input}
-        type="file"
-        data-testid="file__pick_input"
-        onChange={(event) => {
-          pick(event.target.files);
-          // Clearing it lets the same file be chosen twice.
-          if (input.current !== null) input.current.value = "";
-        }}
-      />
-      {problem !== "" && (
-        <p className="warn" role="alert">
-          {problem}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /** Keeps the screen on while a file moves, where the browser allows it. */
 function useAwake(active: boolean): void {
