@@ -112,6 +112,67 @@ body {
   min-height: 4rem;
 }
 
+.tools {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+}
+
+button.themeButton {
+  width: 2.75rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+/* Lines the picture up with the page's edge, not the invisible circle around it. */
+button.themeButton:last-child {
+  margin-right: -0.5625rem;
+}
+
+.themeButton svg {
+  width: 1.625rem;
+  overflow: visible;
+}
+
+/* The disc grows and gets a bite taken out of it, while the rays fold away. */
+.disc,
+.bite,
+.rays {
+  transform-origin: 12px 12px;
+  transition:
+    transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1),
+    opacity 0.2s;
+}
+
+.disc {
+  fill: var(--action);
+  transform: scale(0.56);
+}
+
+.bite {
+  transform: translate(12px, -12px);
+}
+
+.rays {
+  stroke: var(--action);
+  stroke-width: 2.25;
+  stroke-linecap: round;
+}
+
+.moon .disc,
+.moon .bite {
+  transform: none;
+}
+
+.moon .rays {
+  opacity: 0;
+  transform: rotate(90deg) scale(0.4);
+}
+
 nav {
   display: flex;
   gap: 1.75rem;
@@ -448,25 +509,30 @@ details[open] summary svg {
   padding-bottom: 1.25rem;
 }
 
-.maker {
-  display: grid;
-  gap: 1.5rem clamp(2rem, 6vw, 5rem);
+/* A quiet credit, not another chapter of the page. */
+.credit {
+  padding: 2.5rem 0;
 }
 
-.maker p {
-  max-width: 58ch;
+.maker {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
 }
 
 .maker h2 {
-  margin-bottom: 0.75rem;
+  margin-bottom: 0.125rem;
 }
 
 .role {
-  font-size: var(--lead);
+  margin: 0;
+  color: var(--quiet);
+  font-size: var(--small);
 }
 
 .makerCan {
-  width: clamp(7rem, 18vw, 13rem);
+  flex: none;
+  width: 5.5rem;
 }
 
 .makerCan .paper {
@@ -502,6 +568,7 @@ a:not(.button) {
 
 .makerLinks a {
   color: var(--blue);
+  font-size: var(--small);
   font-weight: 600;
 }
 
@@ -524,52 +591,6 @@ a:not(.button) {
   min-height: 2.75rem;
   padding: 0;
   font-weight: 400;
-}
-
-.themes {
-  display: flex;
-  align-items: center;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-
-.themes legend {
-  float: left;
-  margin-right: 0.75rem;
-  padding: 0;
-}
-
-.themes label {
-  position: relative;
-  margin: 0;
-}
-
-.themes input {
-  position: absolute;
-  inset: 0;
-  min-height: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.themes span {
-  display: flex;
-  align-items: center;
-  min-height: 2.75rem;
-  padding: 0 0.75rem;
-  border-radius: 0.25rem;
-}
-
-.themes input:checked + span {
-  background: var(--wash);
-  box-shadow: inset 0 0 0 1.5px var(--line);
-  font-weight: 600;
-}
-
-.themes input:focus-visible + span {
-  outline: 3px solid var(--blue);
-  outline-offset: 2px;
 }
 
 h1,
@@ -665,6 +686,10 @@ button:active:not(:disabled),
   button:hover,
   .button:hover {
     border-color: var(--ink);
+  }
+
+  button.themeButton:hover {
+    background: color-mix(in srgb, var(--ink) 12%, transparent);
   }
 
   button.main:hover,
@@ -930,6 +955,11 @@ dialog::backdrop {
   nav {
     display: none;
   }
+
+  .bar,
+  .tools {
+    gap: 0.5rem;
+  }
 }
 
 /* Side by side the drawings share a height; stacked, that leaves a hole. */
@@ -940,11 +970,6 @@ dialog::backdrop {
 }
 
 @media (min-width: 48rem) {
-  .maker {
-    grid-template-columns: auto 1fr;
-    align-items: center;
-  }
-
   .paths {
     grid-template-columns: 1fr 1fr;
   }

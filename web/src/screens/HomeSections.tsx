@@ -46,16 +46,12 @@ export function HomeSections() {
           <Questions level="h3" />
         </div>
       </section>
-      <section id="maker" className="section" aria-labelledby="maker-title">
+      <section id="maker" className="credit" aria-labelledby="maker-title">
         <div className="wrap maker">
           <MakerCan />
           <div>
             <h2 id="maker-title">Made by Kritagya Singh Chouhan</h2>
             <p className="role">Software Engineer, backend systems and reliability. India.</p>
-            <p>
-              Droplink is an independent project with a small server written in Go and a page written in TypeScript. All of the
-              code is public, so you do not have to take this page’s word for anything.
-            </p>
             <ul className="makerLinks">
               <li>
                 <Outside href={links.portfolio}>Portfolio</Outside>
@@ -65,9 +61,6 @@ export function HomeSections() {
               </li>
               <li>
                 <Outside href={links.linkedin}>LinkedIn</Outside>
-              </li>
-              <li>
-                <Outside href={links.code}>Read the code</Outside>
               </li>
             </ul>
           </div>

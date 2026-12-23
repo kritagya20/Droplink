@@ -17,6 +17,7 @@ import { problemWith, useDrop } from "./pickFile";
 import { Questions } from "./Questions";
 import { sceneOf, tabTitle } from "./scene";
 import { StringPhone } from "./StringPhone";
+import { ThemeButton } from "./ThemeButton";
 import { View } from "./View";
 
 interface Props {
@@ -66,10 +67,13 @@ export function App({ session, firstHash, takeHash }: Props) {
       <header className={`stage ${scene.mood}`}>
         <div className="wrap bar">
           <p className="brand">Droplink</p>
-          {home && <HomeMenu />}
-          {state.kind === "paired" && (
-            <LeaveButton loss={lossOnLeave(state, savedUrl)} onLeave={() => session.leave()} />
-          )}
+          <div className="tools">
+            {home && <HomeMenu />}
+            <ThemeButton />
+            {state.kind === "paired" && (
+              <LeaveButton loss={lossOnLeave(state, savedUrl)} onLeave={() => session.leave()} />
+            )}
+          </div>
         </div>
         <div className="wrap picture">
           <StringPhone scene={scene} />

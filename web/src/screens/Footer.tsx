@@ -1,16 +1,7 @@
-import { useState } from "react";
 import { links } from "./links";
-import { chooseTheme, savedTheme, type Theme } from "./theme";
 
-const themes: { value: Theme; label: string }[] = [
-  { value: "auto", label: "Auto" },
-  { value: "light", label: "Light" },
-  { value: "dark", label: "Dark" },
-];
-
-/** The end of every page: project links and the theme. */
+/** The end of every page: the project links. */
 export function Footer({ onQuestions }: { onQuestions: () => void }) {
-  const [theme, setTheme] = useState(savedTheme);
   return (
     <footer className="footer">
       <div className="wrap">
@@ -27,25 +18,6 @@ export function Footer({ onQuestions }: { onQuestions: () => void }) {
             <Outside href={links.problems}>Report a problem</Outside>
           </li>
         </ul>
-        <fieldset className="themes">
-          <legend>Theme</legend>
-          {themes.map(({ value, label }) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name="theme"
-                value={value}
-                checked={theme === value}
-                data-testid={`footer__${value}Theme_input`}
-                onChange={() => {
-                  setTheme(value);
-                  chooseTheme(value);
-                }}
-              />
-              <span>{label}</span>
-            </label>
-          ))}
-        </fieldset>
       </div>
     </footer>
   );

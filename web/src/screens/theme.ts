@@ -25,6 +25,12 @@ export function showTheme(theme: Theme): void {
   }
 }
 
+/** Picks the other theme. When that is what the device uses anyway, the page follows the device again. */
+export function themeAfterPress(dark: boolean, deviceDark: boolean): Theme {
+  if (!dark === deviceDark) return "auto";
+  return dark ? "light" : "dark";
+}
+
 /** Shows a theme and remembers it for the next visit. */
 export function chooseTheme(theme: Theme): void {
   showTheme(theme);
