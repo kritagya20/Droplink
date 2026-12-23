@@ -21,7 +21,7 @@ export function LeaveButton({ loss, onLeave }: Props) {
         Disconnect
       </button>
       <Dialog dialog={dialog} name="leave" title="Disconnect now?">
-        <p>{loss ?? "Nothing will be lost. You can connect again with a new invitation."}</p>
+        <p data-testid="leave__loss_text">{loss ?? "Nothing will be lost. You can connect again with a new invitation."}</p>
         <button type="button" className="main" data-testid="leave__stay_btn" onClick={() => dialog.current?.close()}>
           Stay connected
         </button>

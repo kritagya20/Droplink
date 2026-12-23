@@ -26,7 +26,7 @@ export function FilePanel({ state, transfer, problem, onFiles, savedUrl, onSaved
       {last !== null && <LastResult last={last} onAgain={(file) => transfer.send(file)} />}
       <Current slot={slot} transfer={transfer} replacesFile={received !== null && received.url !== savedUrl} />
       {next !== null && (
-        <div className="block">
+        <div className="block" data-testid="file__next_section">
           <FileCard {...next} />
           <p className="quiet">Ready. We will offer it to them as soon as we can.</p>
           <button type="button" data-testid="file__forgetNext_btn" onClick={() => transfer.forgetNext()}>
@@ -35,7 +35,7 @@ export function FilePanel({ state, transfer, problem, onFiles, savedUrl, onSaved
         </div>
       )}
       {/* Hidden instead of removed: a phone may reconnect while its file chooser is open. */}
-      <div className="block" hidden={!canPick}>
+      <div className="block" hidden={!canPick} data-testid="file__pick_section">
         <FileButton
           label={last === null && received === null ? "Choose a file" : "Send another file"}
           main={received === null}
@@ -44,7 +44,7 @@ export function FilePanel({ state, transfer, problem, onFiles, savedUrl, onSaved
         <p className="quiet dropHint">or drop it anywhere on this page. Up to 50 MB.</p>
         {last === null && received === null && <p className="quiet">Waiting for something from them? It will show up here.</p>}
         {problem !== "" && (
-          <p className="warn" role="alert">
+          <p className="warn" role="alert" data-testid="file__problem_text">
             {problem}
           </p>
         )}
@@ -56,13 +56,13 @@ export function FilePanel({ state, transfer, problem, onFiles, savedUrl, onSaved
 /** Lets a person save a file that arrived; it is never opened here. */
 export function SaveFile({ file, saved, onSaved }: { file: ReceivedFile; saved: boolean; onSaved: (url: string) => void }) {
   return (
-    <div className="block">
+    <div className="block" data-testid="file__received_section">
       <FileCard {...file} />
       <a
         className={saved ? "button" : "button main"}
         href={file.url}
         download={file.name}
-        data-testid="file__save_btn"
+        data-testid="file__save_link"
         onClick={() => onSaved(file.url)}
       >
         {saved ? "Save it again" : "Save to this device"}
@@ -87,14 +87,18 @@ function Current({ slot, transfer, replacesFile }: { slot: Slot; transfer: Trans
       return null;
     case "incoming":
       return (
-        <div className="block">
+        <div className="block" data-testid="file__current_section">
           <FileCard name={slot.name} size={slot.size} />
           {slot.type.warning !== null && (
             <p className="warn" role="alert" data-testid="file__warning_text">
               {slot.type.warning}
             </p>
           )}
-          {replacesFile && <p className="warn">Save the file above first. Accepting this one removes it.</p>}
+          {replacesFile && (
+            <p className="warn" data-testid="file__saveFirst_text">
+              Save the file above first. Accepting this one removes it.
+            </p>
+          )}
           <button
             type="button"
             // A risky file should not have the more inviting button.
@@ -116,7 +120,7 @@ function Current({ slot, transfer, replacesFile }: { slot: Slot; transfer: Trans
       return <Moving key={slot.kind} slot={slot}>{cancel}</Moving>;
     default:
       return (
-        <div className="block">
+        <div className="block" data-testid="file__current_section">
           <FileCard name={slot.name} size={slot.size} />
           <p role="status" data-testid="file__step_text">
             {stepTexts[slot.kind]}
@@ -143,9 +147,14 @@ function Moving({ slot, children }: { slot: Extract<Slot, { percent: number }>; 
   }, [bytes]);
   const left = timeLeft(samples, size);
   return (
-    <div className="block">
+    <div className="block" data-testid="file__current_section">
       <FileCard name={name} size={size} />
-      <progress max={100} value={percent} aria-label={kind === "sending" ? "Sending" : "Receiving"} />
+      <progress
+        max={100}
+        value={percent}
+        aria-label={kind === "sending" ? "Sending" : "Receiving"}
+        data-testid="file__moving_progress"
+      />
       <p className="progressText" data-testid="file__progress_text">
         {percent === 100 ? (
           "All sent. They are checking it…"
@@ -166,7 +175,7 @@ function LastResult({ last, onAgain }: { last: Outcome; onAgain: (file: File) =>
   const { file } = last;
   const good = last.result === "sent" || last.result === "arrived_anyway";
   return (
-    <div className="block">
+    <div className="block" data-testid="file__result_section">
       <p className={good ? "good" : "warn"} role="status" data-testid="file__result_text">
         <bdi className="fileName">{last.name}</bdi> {resultTexts[last.result]}
       </p>

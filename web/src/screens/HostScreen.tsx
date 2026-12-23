@@ -18,7 +18,7 @@ interface Props {
 export function HostScreen({ state, file, onAnswer, onLeave }: Props) {
   if (state.request !== null) return <RequestPrompt request={state.request} onAnswer={onAnswer} />;
   return (
-    <View title={file === null ? "Bring them here" : "Now bring them here"}>
+    <View name="host" title={file === null ? "Bring them here" : "Now bring them here"}>
       <div className="share">
         <div>
           {file !== null && <FileCard {...file} />}
@@ -27,10 +27,10 @@ export function HostScreen({ state, file, onAnswer, onLeave }: Props) {
             {file === null ? "The link brings them straight to this device, so it stops working if you close the page." : "The file is still on your device and leaves from here."}
           </p>
           <ShareLink link={state.link} />
-          <p role="status" className="quiet">
+          <p role="status" className="quiet" data-testid="host__status_text">
             {state.online ? (
               <>
-                Works for one person, for the next <Countdown until={state.expiresAt} />.
+                Works for one person, for the next <Countdown until={state.expiresAt} testId="host__timeLeft_text" />.
               </>
             ) : (
               "Your connection dropped. Getting it back…"
@@ -43,9 +43,9 @@ export function HostScreen({ state, file, onAnswer, onLeave }: Props) {
         <div className="ways">
           <QrCode text={state.link} label="QR code with the invitation link" />
           <div>
-            <h2>Are they next to you?</h2>
+            <h2 data-testid="host__qr_heading">Are they next to you?</h2>
             <p>Let them scan this with their phone’s camera.</p>
-            <h2>On the phone with them?</h2>
+            <h2 data-testid="host__code_heading">On the phone with them?</h2>
             <p>Read them this code:</p>
             <p className="code" data-testid="host__code_text">
               {showCode(state.code)}
@@ -60,7 +60,7 @@ export function HostScreen({ state, file, onAnswer, onLeave }: Props) {
 
 function RequestPrompt({ request, onAnswer }: { request: JoinPrompt; onAnswer: Props["onAnswer"] }) {
   return (
-    <View title="Is this them?">
+    <View name="host" title="Is this them?">
       <p className="lead">Someone opened your invitation. Ask what number they see. It should be:</p>
       <p className="number" data-testid="host__check_text">
         {request.check}
@@ -78,7 +78,7 @@ function RequestPrompt({ request, onAnswer }: { request: JoinPrompt; onAnswer: P
         Not the same, or not sure
       </button>
       <p className="quiet">
-        They get nothing until you answer. <Countdown until={request.expiresAt} /> left.
+        They get nothing until you answer. <Countdown until={request.expiresAt} testId="host__requestTimeLeft_text" /> left.
       </p>
     </View>
   );
@@ -127,7 +127,7 @@ function ShareLink({ link }: { link: string }) {
           {copied > 0 ? "Copied ✓" : "Copy the link"}
         </button>
       </div>
-      <p className="quiet" role="status">
+      <p className="quiet" role="status" data-testid="host__copyResult_text">
         {note}
       </p>
     </>

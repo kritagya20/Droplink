@@ -6,9 +6,11 @@ import { Questions } from "./Questions";
 export function HomeSections() {
   return (
     <>
-      <section id="how" className="section" aria-labelledby="how-title">
+      <section id="how" className="section" aria-labelledby="how-title" data-testid="how__container_section">
         <div className="wrap">
-          <h2 id="how-title">No stop on the way</h2>
+          <h2 id="how-title" data-testid="how__title_heading">
+            No stop on the way
+          </h2>
           <div className="paths">
             <figure>
               <UsualPath />
@@ -25,42 +27,52 @@ export function HomeSections() {
             </figure>
           </div>
           <ol className="steps">
-            <li>
-              <h3>Choose a file</h3>
+            <li data-testid="how__step_card">
+              <h3 data-testid="how__step_heading">Choose a file</h3>
               <p>Nothing leaves your device yet.</p>
             </li>
-            <li>
-              <h3>Bring them here</h3>
+            <li data-testid="how__step_card">
+              <h3 data-testid="how__step_heading">Bring them here</h3>
               <p>Send a link, show a QR code, or read out a short code. You both see the same number, so you know it is them.</p>
             </li>
-            <li>
-              <h3>They say yes</h3>
+            <li data-testid="how__step_card">
+              <h3 data-testid="how__step_heading">They say yes</h3>
               <p>They see the name, type and size first. The file moves only after they accept it.</p>
             </li>
           </ol>
         </div>
       </section>
-      <section id="questions" className="section tinted" aria-labelledby="questions-title">
+      <section id="questions" className="section tinted" aria-labelledby="questions-title" data-testid="questions__container_section">
         <div className="wrap">
-          <h2 id="questions-title">Good questions</h2>
-          <Questions level="h3" />
+          <h2 id="questions-title" data-testid="questions__title_heading">
+            Good questions
+          </h2>
+          <Questions name="questions" level="h3" />
         </div>
       </section>
-      <section id="maker" className="credit" aria-labelledby="maker-title">
+      <section id="maker" className="credit" aria-labelledby="maker-title" data-testid="maker__container_section">
         <div className="wrap maker">
           <MakerCan />
           <div>
-            <h2 id="maker-title">Made by Kritagya Singh Chouhan</h2>
+            <h2 id="maker-title" data-testid="maker__title_heading">
+              Made by Kritagya Singh Chouhan
+            </h2>
             <p className="role">Software Engineer, backend systems and reliability. India.</p>
             <ul className="makerLinks">
               <li>
-                <Outside href={links.portfolio}>Portfolio</Outside>
+                <Outside href={links.portfolio} testId="maker__portfolio_link">
+                  Portfolio
+                </Outside>
               </li>
               <li>
-                <Outside href={links.github}>GitHub</Outside>
+                <Outside href={links.github} testId="maker__github_link">
+                  GitHub
+                </Outside>
               </li>
               <li>
-                <Outside href={links.linkedin}>LinkedIn</Outside>
+                <Outside href={links.linkedin} testId="maker__linkedin_link">
+                  LinkedIn
+                </Outside>
               </li>
             </ul>
           </div>

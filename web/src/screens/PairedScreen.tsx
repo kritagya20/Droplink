@@ -16,9 +16,9 @@ interface Props {
 /** Shown once the creator has let the other device in. */
 export function PairedScreen({ state, transfer, problem, onFiles, onRetry, savedUrl, onSaved }: Props) {
   return (
-    <View title={titleOf(state)} titleId="paired__status_text">
+    <View name="paired" title={titleOf(state)}>
       {state.direct === "connecting" && (
-        <p className="lead" role="status">
+        <p className="lead" role="status" data-testid="paired__connecting_text">
           {state.peerOnline
             ? "They are in. Joining your two devices directly…"
             : "The other device went quiet. We will continue as soon as it is back."}
@@ -26,7 +26,7 @@ export function PairedScreen({ state, transfer, problem, onFiles, onRetry, saved
       )}
       {state.direct === "stuck" && (
         <>
-          <p className="lead" role="alert">
+          <p className="lead" role="alert" data-testid="paired__stuck_text">
             Your two networks do not allow a direct connection. Some mobile and office networks block it.
           </p>
           <p>
@@ -37,12 +37,12 @@ export function PairedScreen({ state, transfer, problem, onFiles, onRetry, saved
               Try again
             </button>
           ) : (
-            <p>Then ask them to press “Try again” on their screen.</p>
+            <p data-testid="paired__askRetry_text">Then ask them to press “Try again” on their screen.</p>
           )}
         </>
       )}
       {state.direct === "connected" && !state.verified && (
-        <p className="warn">
+        <p className="warn" data-testid="paired__notChecked_text">
           This connection used a typed code, so we could not check the line. For private files, connect with the link or QR
           code instead.
         </p>

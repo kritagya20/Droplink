@@ -19,7 +19,7 @@ export function HomeScreen({ invite, damagedLink, problem, onFiles, onCreate, on
   // Chat apps open links to build previews, so nothing happens until a person presses Join.
   if (invite !== null) {
     return (
-      <View title="Someone wants to connect with you">
+      <View name="home" title="Someone wants to connect with you">
         <p className="lead">Join to get a file from them, or to send one. You decide about each file before it moves.</p>
         <button type="button" className="main" data-testid="home__joinInvite_btn" onClick={() => onJoin(invite)}>
           Join
@@ -29,17 +29,17 @@ export function HomeScreen({ invite, damagedLink, problem, onFiles, onCreate, on
         </button>
         <p className="quiet">
           Only join if you know who sent this. The two devices will see each other’s internet address. Invitation{" "}
-          {showCode(invite.code)}.
+          <span data-testid="home__inviteCode_text">{showCode(invite.code)}</span>.
         </p>
       </View>
     );
   }
   return (
     <div className="wrap tasks">
-      <View title="Hand someone a file">
+      <View name="home" title="Hand someone a file">
         <p className="lead">Straight from your device to theirs. No account, and nothing is uploaded.</p>
         {damagedLink && (
-          <p className="warn" role="alert">
+          <p className="warn" role="alert" data-testid="home__damagedLink_text">
             That link is missing its last part. Ask for it again, and copy all of it.
           </p>
         )}
@@ -51,8 +51,10 @@ export function HomeScreen({ invite, damagedLink, problem, onFiles, onCreate, on
           </p>
         )}
       </View>
-      <section className="ticket" aria-labelledby="get-title">
-        <h2 id="get-title">Getting a file?</h2>
+      <section className="ticket" aria-labelledby="get-title" data-testid="home__getFile_section">
+        <h2 id="get-title" data-testid="home__getFile_heading">
+          Getting a file?
+        </h2>
         <TypedCode onJoin={onJoin} />
         <p>
           No code yet?{" "}
@@ -78,7 +80,7 @@ function TypedCode({ onJoin }: { onJoin: (invite: Invite) => void }) {
     input.current?.focus();
   };
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate data-testid="home__code_form">
       <label htmlFor="code">Type the code from their screen, or paste their link</label>
       <div className="row">
         <input
@@ -102,7 +104,7 @@ function TypedCode({ onJoin }: { onJoin: (invite: Invite) => void }) {
         </button>
       </div>
       {wrong && (
-        <p id="code-error" className="warn withIcon" role="alert">
+        <p id="code-error" className="warn withIcon" role="alert" data-testid="home__codeError_text">
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <circle cx="8" cy="8" r="7" />
             <path d="M8 4 V9 M8 11.5 V12" />

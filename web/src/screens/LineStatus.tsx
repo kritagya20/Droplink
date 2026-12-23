@@ -10,7 +10,7 @@ export function LineStatus({ verified }: { verified: boolean }) {
       <button
         type="button"
         className="lineStatus"
-        data-testid="paired__verified_text"
+        data-testid="paired__lineStatus_btn"
         aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
       >
@@ -21,12 +21,12 @@ export function LineStatus({ verified }: { verified: boolean }) {
       </button>
       <Dialog dialog={dialog} name="line" title={title}>
         {verified ? (
-          <p>
+          <p data-testid="line__explanation_text">
             Your link or QR code carried a secret that our server never sees. Both devices used it to prove that they are
             talking straight to each other, with nobody in between.
           </p>
         ) : (
-          <p>
+          <p data-testid="line__explanation_text">
             A typed code is too short to carry the secret that our check needs. The connection is encrypted, but we cannot
             prove that nobody slipped in between. For private files, start again with the link or QR code.
           </p>

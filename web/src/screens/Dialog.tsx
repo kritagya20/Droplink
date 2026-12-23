@@ -14,17 +14,20 @@ export function Dialog({ dialog, name, title, children }: Props) {
   return (
     <dialog
       ref={dialog}
+      data-testid={`${name}__window_modal`}
       aria-labelledby={`${name}-title`}
       // The content fills the window, so a click on the dialog itself is a click outside.
       onClick={(event) => event.target === event.currentTarget && close()}
     >
       <div className="dialogBody">
-        <button type="button" className="close" aria-label="Close" data-testid={`${name}__x_btn`} onClick={close}>
+        <button type="button" className="close" aria-label="Close" data-testid={`${name}__close_btn`} onClick={close}>
           <svg viewBox="0 0 16 16" aria-hidden="true">
             <path d="M3 3 L13 13 M13 3 L3 13" />
           </svg>
         </button>
-        <h2 id={`${name}-title`}>{title}</h2>
+        <h2 id={`${name}-title`} data-testid={`${name}__title_heading`}>
+          {title}
+        </h2>
         {children}
       </div>
     </dialog>

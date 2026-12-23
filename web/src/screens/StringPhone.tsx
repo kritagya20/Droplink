@@ -14,7 +14,14 @@ export function StringPhone({ scene }: { scene: Scene }) {
   const { parcel, checked } = scene;
   const right = width - CAN;
   return (
-    <svg ref={picture} className="phone" viewBox={`0 0 ${width} ${HEIGHT}`} aria-hidden="true" onPointerDown={pluck}>
+    <svg
+      ref={picture}
+      className="phone"
+      viewBox={`0 0 ${width} ${HEIGHT}`}
+      aria-hidden="true"
+      data-testid="header__phone_image"
+      onPointerDown={pluck}
+    >
       <path className="string" d={stringPath(scene.string, sag, right)} />
       <Can label="You" />
       <g transform={`translate(${width} 0) scale(-1 1)`} className={scene.other === "expected" ? "ghost" : undefined}>

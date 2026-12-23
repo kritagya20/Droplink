@@ -79,23 +79,23 @@ const groups: Group[] = [
 ];
 
 /** Questions by topic; each opens in place, and several can stay open. */
-export function Questions({ level }: { level: "h2" | "h3" }) {
+export function Questions({ name, level }: { name: "questions" | "answers"; level: "h2" | "h3" }) {
   const Title = level;
   return (
     <div className="questions">
       {groups.map(({ title, items }, group) => (
-        <section key={title}>
-          <Title>{title}</Title>
+        <section key={title} data-testid={`${name}__topic_section`}>
+          <Title data-testid={`${name}__topic_heading`}>{title}</Title>
           {items.map(({ question, answer }, item) => (
             // The first answer is the one people miss most, so it is already open.
-            <details key={question} open={group === 0 && item === 0}>
-              <summary>
+            <details key={question} open={group === 0 && item === 0} data-testid={`${name}__item_card`}>
+              <summary data-testid={`${name}__item_btn`}>
                 {question}
                 <svg viewBox="0 0 16 16" aria-hidden="true">
                   <path d="M3 6 L8 11 L13 6" />
                 </svg>
               </summary>
-              <p>{answer}</p>
+              <p data-testid={`${name}__answer_text`}>{answer}</p>
             </details>
           ))}
         </section>

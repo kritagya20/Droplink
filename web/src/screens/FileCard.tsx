@@ -8,7 +8,7 @@ export function FileCard({ name, size }: { name: string; size: number }) {
   const extension = extensionOf(shown);
   const { label, warning } = fileType(extension);
   return (
-    <div className="file">
+    <div className="file" data-testid="file__details_card">
       <svg className={warning === null ? "sheet" : "sheet risky"} viewBox="0 0 44 54" aria-hidden="true">
         <path d="M3 3 H29 L41 15 V51 H3 Z" />
         <path d="M29 3 V15 H41" />

@@ -64,9 +64,11 @@ export function App({ session, firstHash, takeHash }: Props) {
   const questions = useRef<HTMLDialogElement>(null);
   return (
     <>
-      <header className={`stage ${scene.mood}`}>
+      <header className={`stage ${scene.mood}`} data-testid="header__container_section">
         <div className="wrap bar">
-          <p className="brand">Droplink</p>
+          <p className="brand" data-testid="header__brand_text">
+            Droplink
+          </p>
           <div className="tools">
             {home && <HomeMenu />}
             <ThemeButton />
@@ -80,7 +82,7 @@ export function App({ session, firstHash, takeHash }: Props) {
           {scene.checked !== null && <LineStatus verified={scene.checked} />}
         </div>
       </header>
-      <main className={home ? "hero" : "step"}>
+      <main className={home ? "hero" : "step"} data-testid="main__container_section">
         {state.kind === "idle" ? (
           <HomeScreen
             invite={invite}
@@ -106,10 +108,10 @@ export function App({ session, firstHash, takeHash }: Props) {
       <Footer onQuestions={() => (home ? goTo("questions") : questions.current?.showModal())} />
       {/* During a session, answers open on top, so nobody has to leave the page to read them. */}
       <Dialog dialog={questions} name="answers" title="Good questions">
-        <Questions level="h3" />
+        <Questions name="answers" level="h3" />
       </Dialog>
       {dropping && (
-        <div className="dropping" aria-hidden="true">
+        <div className="dropping" aria-hidden="true" data-testid="file__drop_overlay">
           Let go to send it
         </div>
       )}
@@ -125,7 +127,7 @@ function goTo(id: string): void {
 
 function HomeMenu() {
   return (
-    <nav aria-label="On this page">
+    <nav aria-label="On this page" data-testid="menu__container_nav">
       <button type="button" className="link" data-testid="menu__how_btn" onClick={() => goTo("how")}>
         How it works
       </button>
@@ -154,8 +156,8 @@ function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: A
   switch (state.kind) {
     case "connecting":
       return (
-        <View title="One moment">
-          <p className="lead" role="status">
+        <View name="connecting" title="One moment">
+          <p className="lead" role="status" data-testid="connecting__status_text">
             {state.slow
               ? "Our server was asleep and is waking up. That can take a minute, but only the first time."
               : "Setting things up…"}
@@ -176,16 +178,16 @@ function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: A
       );
     case "asking":
       return (
-        <View title="Tell them your number">
+        <View name="asking" title="Tell them your number">
           <p className="lead">They need it to know that it is really you:</p>
           <p className="number" data-testid="asking__check_text">
             {state.check}
           </p>
-          <p role="status">
+          <p role="status" data-testid="asking__status_text">
             {state.creatorOnline
               ? "Waiting for them to let you in. "
               : "Their page is closed or asleep. Ask them to open it again. "}
-            <Countdown until={state.expiresAt} /> left.
+            <Countdown until={state.expiresAt} testId="asking__timeLeft_text" /> left.
           </p>
           <button type="button" data-testid="asking__cancel_btn" onClick={leave}>
             Cancel
@@ -207,8 +209,8 @@ function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: A
     case "ended": {
       const { title, text } = endText(state.reason);
       return (
-        <View title={title} titleId="ended__title_text">
-          <p className="lead" role="alert">
+        <View name="ended" title={title}>
+          <p className="lead" role="alert" data-testid="ended__reason_text">
             {text}
           </p>
           {state.received !== null && <SaveFile file={state.received} saved={state.received.url === savedUrl} onSaved={onSaved} />}
@@ -221,7 +223,9 @@ function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: A
             Start over
           </button>
           {state.received !== null && state.received.url !== savedUrl && (
-            <p className="quiet">Save your file first: starting over removes it from this page.</p>
+            <p className="quiet" data-testid="ended__saveFirst_text">
+              Save your file first: starting over removes it from this page.
+            </p>
           )}
         </View>
       );
