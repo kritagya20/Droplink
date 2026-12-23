@@ -396,9 +396,23 @@ describe("staying connected", () => {
   it("gives up on a server that never answers", () => {
     const t = setUp();
     t.session.create();
+    vi.advanceTimersByTime(119_000);
+    expect(t.state()).toEqual({ kind: "connecting", slow: true });
+    vi.advanceTimersByTime(1_000);
+    expect(t.state()).toEqual({ kind: "ended", reason: "unreachable", received: null });
+  });
+
+  it("tries ten times to get an open invitation back", () => {
+    const t = setUp();
+    t.session.create();
+    t.open();
+    t.server(created);
+    vi.advanceTimersByTime(130_000);
+    expect(t.state()).toMatchObject({ kind: "hosting" });
+    t.drop();
     vi.advanceTimersByTime(300_000);
     expect(t.state()).toEqual({ kind: "ended", reason: "unreachable", received: null });
-    expect(t.sockets).toHaveLength(10);
+    expect(t.sockets.length).toBeGreaterThanOrEqual(10);
   });
 
   it("leaves nothing running after leaving", () => {

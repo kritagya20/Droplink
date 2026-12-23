@@ -1,4 +1,5 @@
 import type { SessionState } from "../connection/session";
+import { isTrouble } from "./trouble";
 
 /** What the string telephone shows; it always follows the real state. */
 export interface Scene {
@@ -61,7 +62,7 @@ export function tabTitle(state: SessionState): string {
 function newsOf(state: SessionState): string {
   if (state.kind === "hosting") return state.request === null ? "Waiting for them" : "Is this them?";
   if (state.kind === "asking") return "Waiting to be let in";
-  if (state.kind === "ended") return "Disconnected";
+  if (state.kind === "ended") return isTrouble(state.reason) ? "Not available" : "Disconnected";
   if (state.kind !== "paired") return "";
   const { slot, received } = state.transfer;
   if (slot.kind === "incoming") return "A file for you";

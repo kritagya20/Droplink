@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { checkServer } from "./connection/serverCheck";
 import { openBrowserSocket } from "./connection/serverLink";
 import { websocketUrl } from "./connection/serverUrl";
 import { Session } from "./connection/session";
@@ -23,15 +24,17 @@ const firstHash = takeHash();
 showTheme(savedTheme());
 
 const socketUrl = websocketUrl(import.meta.env.VITE_SERVER_URL);
+const openSocket = () => openBrowserSocket(socketUrl);
+const check = () => checkServer(openSocket);
 const session = new Session({
   pageUrl: window.location.origin + "/",
-  openSocket: () => openBrowserSocket(socketUrl),
+  openSocket,
   createPeer: (options) => new PeerLink(options),
   pageVisible: () => document.visibilityState === "visible",
 });
 
 createRoot(root).render(
   <StrictMode>
-    <App session={session} firstHash={firstHash} takeHash={takeHash} />
+    <App session={session} firstHash={firstHash} takeHash={takeHash} checkServer={check} />
   </StrictMode>,
 );

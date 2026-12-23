@@ -7,6 +7,8 @@ import { inviteLink, type Invite } from "./invite";
 import { ServerLink, type SocketLike } from "./serverLink";
 
 const SLOW_MS = 3_000;
+/** A sleeping server wakes within about a minute; after two, something is wrong. */
+const GIVE_UP_MS = 120_000;
 const RETRY_MS = 1_000;
 const MAX_ATTEMPTS = 3;
 /** The joiner cannot start an attempt, so this is how long it waits before saying it is stuck. */
@@ -69,6 +71,7 @@ export class Session {
   readonly transfer = new Transfer(() => this.onTransfer());
   private roomExpired = false;
   private slowTimer: ReturnType<typeof setTimeout> | undefined;
+  private giveUpTimer: ReturnType<typeof setTimeout> | undefined;
   private directTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly deps: SessionDeps) {
@@ -140,6 +143,9 @@ export class Session {
     this.slowTimer = setTimeout(() => {
       if (this.state.kind === "connecting") this.set({ kind: "connecting", slow: true });
     }, SLOW_MS);
+    this.giveUpTimer = setTimeout(() => {
+      if (this.state.kind === "connecting") this.end("unreachable");
+    }, GIVE_UP_MS);
     this.server.connect();
   }
 
@@ -424,6 +430,7 @@ export class Session {
   private cleanUp(): void {
     this.transfer.stop();
     clearTimeout(this.slowTimer);
+    clearTimeout(this.giveUpTimer);
     clearTimeout(this.directTimer);
     this.server.stop();
     this.peer?.close();

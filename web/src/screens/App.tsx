@@ -19,6 +19,8 @@ import { Questions } from "./Questions";
 import { sceneOf, tabTitle } from "./scene";
 import { StringPhone } from "./StringPhone";
 import { ThemeButton } from "./ThemeButton";
+import { isTrouble } from "./trouble";
+import { TroubleScreen } from "./TroubleScreen";
 import { View } from "./View";
 
 interface Props {
@@ -27,15 +29,19 @@ interface Props {
   firstHash: string;
   /** Reads what follows the # now, and removes it from the address. */
   takeHash: () => string;
+  /** Whether the server works right now. */
+  checkServer: () => Promise<boolean>;
 }
 
 /** The page: the picture on top, the current step below, and more to read on the first screen. */
-export function App({ session, firstHash, takeHash }: Props) {
+export function App({ session, firstHash, takeHash, checkServer }: Props) {
   const state = useSyncExternalStore(session.subscribe, session.getState);
   const { invite, damaged, forget } = useInvite(firstHash, takeHash);
   const [problem, setProblem] = useState("");
   const [savedUrl, setSavedUrl] = useState<string | null>(null);
   useSessionEvents(session);
+  /** Repeats what the person asked for, with the same file, after our server failed. */
+  const again = useRef<() => void>(() => undefined);
   useEffect(() => {
     document.title = tabTitle(state);
   }, [state]);
@@ -47,9 +53,13 @@ export function App({ session, firstHash, takeHash }: Props) {
       setProblem(found);
       const [file] = files;
       if (found !== "" || file === undefined) return;
+      if (session.getState().kind !== "idle") return session.transfer.send(file);
       // The file waits in the session and is offered once someone is let in.
-      if (session.getState().kind === "idle") session.create();
-      session.transfer.send(file);
+      again.current = () => {
+        session.create();
+        session.transfer.send(file);
+      };
+      again.current();
     },
     [session],
   );
@@ -58,7 +68,16 @@ export function App({ session, firstHash, takeHash }: Props) {
 
   const join = (chosen: Invite) => {
     forget();
-    session.join(chosen);
+    again.current = () => session.join(chosen);
+    again.current();
+  };
+  const create = () => {
+    again.current = () => session.create();
+    again.current();
+  };
+  const retry = () => {
+    session.leave();
+    again.current();
   };
   const scene = sceneOf(state);
   const home = state.kind === "idle" && invite === null;
@@ -90,7 +109,7 @@ export function App({ session, firstHash, takeHash }: Props) {
             damagedLink={damaged}
             problem={problem}
             onFiles={pick}
-            onCreate={() => session.create()}
+            onCreate={create}
             onJoin={join}
             onForgetInvite={forget}
           />
@@ -102,6 +121,8 @@ export function App({ session, firstHash, takeHash }: Props) {
             onFiles={pick}
             savedUrl={savedUrl}
             onSaved={setSavedUrl}
+            checkServer={checkServer}
+            onRetry={retry}
           />
         )}
       </main>
@@ -150,9 +171,11 @@ interface ActiveProps {
   /** The last received file that the person saved. */
   savedUrl: string | null;
   onSaved: (url: string) => void;
+  checkServer: () => Promise<boolean>;
+  onRetry: () => void;
 }
 
-function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: ActiveProps) {
+function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved, checkServer, onRetry }: ActiveProps) {
   const leave = () => session.leave();
   switch (state.kind) {
     case "connecting":
@@ -204,6 +227,10 @@ function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: A
         />
       );
     case "ended": {
+      // A received file must stay on screen to be saved, so then the simpler text below is enough.
+      if (isTrouble(state.reason) && state.received === null) {
+        return <TroubleScreen reason={state.reason} checkServer={checkServer} onRetry={onRetry} onHome={leave} />;
+      }
       const { title, text } = endText(state.reason);
       return (
         <View name="ended" title={title}>
