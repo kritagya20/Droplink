@@ -11,6 +11,7 @@ type Carry = (kind: SignalKind, data: string) => void;
 async function connect(
   secrets: { creator: string; joiner: string | null },
   network: (toCreator: Carry, toJoiner: Carry) => { fromCreator: Carry; fromJoiner: Carry },
+  mustVerify = false,
 ): Promise<Record<Role, Outcome>> {
   const outcomes: Partial<Record<Role, Outcome>> = {};
   const links: Partial<Record<Role, PeerLink>> = {};
@@ -28,6 +29,7 @@ async function connect(
         role,
         attempt: 1,
         secret: secrets[role],
+        mustVerify,
         events: {
           signal,
           connected: (verified) => ended(role, verified ? "verified" : "not verified"),
@@ -143,6 +145,15 @@ async function runAll(): Promise<void> {
   const noMac = (text: string) => text.replace(/"mac":"[^"]*"/, '"mac":""');
   const downgrade = await connect({ creator: secret, joiner: secret }, inTheMiddle([], noMac));
   report("attacker pretends the code was typed", downgrade.joiner === "key_mismatch" && downgrade.creator !== "verified", show(downgrade));
+
+  // The server takes the joiner's place after the first connection broke; first without the rule, to prove the attack works.
+  const secondOld = await connect({ creator: secret, joiner: null }, inTheMiddle([], keep));
+  const second = await connect({ creator: secret, joiner: null }, inTheMiddle([], keep), true);
+  report(
+    "attacker skips the check after a reconnect",
+    secondOld.creator === "not verified" && second.creator === "key_mismatch",
+    `without the rule: ${show(secondOld)}; with it: ${show(second)}`,
+  );
 
   const swapped = await connect({ creator: secret, joiner: secret }, swapsKey);
   report("server only swaps the key", swapped.creator === "unreachable" && swapped.joiner === "unreachable", show(swapped));

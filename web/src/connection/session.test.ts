@@ -241,6 +241,38 @@ describe("the direct connection", () => {
     expect(t.socket().closed).toBe(true);
   });
 
+  it("demands the key check again once it has passed, until the session ends", () => {
+    for (const role of ["creator", "joiner"] as const) {
+      const t = pairAs(role);
+      if (role === "joiner") t.server(offer(1));
+      expect(t.peer().options.mustVerify).toBe(false);
+      t.peer().options.events.connected(true);
+      t.peer().options.events.failed("unreachable");
+      if (role === "joiner") t.server(offer(2));
+      else vi.advanceTimersByTime(1000);
+      expect(t.peers).toHaveLength(2);
+      expect(t.peer().options.mustVerify).toBe(true);
+
+      t.session.leave();
+      t.session.create();
+      t.open();
+      t.server(created);
+      t.server(request);
+      t.session.answer("approve");
+      t.server(joined("creator"));
+      expect(t.peer().options.mustVerify).toBe(false);
+    }
+  });
+
+  it("does not demand a check that a typed code never had", () => {
+    const t = pairAs("creator");
+    t.peer().options.events.connected(false);
+    t.peer().options.events.failed("unreachable");
+    vi.advanceTimersByTime(1000);
+    expect(t.peers).toHaveLength(2);
+    expect(t.peer().options.mustVerify).toBe(false);
+  });
+
   it("tries three times, then waits for the person", () => {
     const t = pairAs("creator");
     for (let i = 1; i <= 3; i++) {

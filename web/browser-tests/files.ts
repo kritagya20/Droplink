@@ -41,7 +41,7 @@ async function open(hostile = false) {
         transfer.disconnect();
       },
     };
-    return new PeerLink({ role, attempt: 1, secret, events });
+    return new PeerLink({ role, attempt: 1, secret, mustVerify: false, events });
   };
   let ready = 0;
   const connect = Transfer.prototype.connect;

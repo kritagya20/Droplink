@@ -59,6 +59,8 @@ export class Session {
   private seat: { code: string; token: string } | null = null;
   private secret: string | null = null;
   private rejoining = false;
+  /** Set by the first checked connection and kept, so a reconnect cannot skip the check. */
+  private wasVerified = false;
 
   private peer: Peer | null = null;
   private attempt = 0;
@@ -331,6 +333,7 @@ export class Session {
       role,
       attempt,
       secret: this.secret,
+      mustVerify: this.wasVerified,
       events: {
         signal: (kind, data) => {
           if (current()) this.server.send({ type: "signal", kind, data });
@@ -376,6 +379,7 @@ export class Session {
     if (this.state.kind !== "paired" || this.peer === null) return;
     clearTimeout(this.directTimer);
     this.failures = 0;
+    if (verified) this.wasVerified = true;
     this.set({ ...this.state, direct: "connected", verified });
     this.transfer.connect(this.state.role, this.peer);
   }
@@ -427,6 +431,7 @@ export class Session {
     this.wish = null;
     this.seat = null;
     this.secret = null;
+    this.wasVerified = false;
     this.rejoining = false;
     this.roomExpired = false;
     this.attempt = 0;

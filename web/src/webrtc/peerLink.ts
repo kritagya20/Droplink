@@ -27,6 +27,8 @@ export interface PeerOptions {
   attempt: number;
   /** null when the code was typed, so there is nothing to check keys with. */
   secret: string | null;
+  /** True once a connection of this session passed the key check; a missing proof is then an attack. */
+  mustVerify: boolean;
   events: PeerEvents;
 }
 
@@ -183,10 +185,10 @@ export class PeerLink implements Peer {
   }
 
   private async checkMac(mac: string): Promise<void> {
-    const { role, secret, events } = this.options;
+    const { role, secret, mustVerify, events } = this.options;
     const other = role === "creator" ? "joiner" : "creator";
     // Only a joiner that typed the code may have no proof, and only the creator may accept that.
-    const unverified = secret === null || (role === "creator" && mac === "");
+    const unverified = secret === null || (role === "creator" && mac === "" && !mustVerify);
     if (!unverified && (mac === "" || !(await checkProof(secret, other, this.fingerprints(), mac)))) {
       this.fail("key_mismatch");
       return;
