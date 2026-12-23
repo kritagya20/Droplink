@@ -1,6 +1,7 @@
 import type { PairedState } from "../connection/session";
 import type { Transfer } from "../transfer/transfer";
 import { FilePanel } from "./FilePanel";
+import { Loader } from "./Loader";
 import { View } from "./View";
 
 interface Props {
@@ -18,11 +19,14 @@ export function PairedScreen({ state, transfer, problem, onFiles, onRetry, saved
   return (
     <View name="paired" title={titleOf(state)}>
       {state.direct === "connecting" && (
-        <p className="lead" role="status" data-testid="paired__connecting_text">
-          {state.peerOnline
-            ? "They are in. Joining your two devices directly…"
-            : "The other device went quiet. We will continue as soon as it is back."}
-        </p>
+        <Loader
+          testId="paired__connecting_text"
+          text={
+            state.peerOnline
+              ? "They are in. Joining your two devices directly…"
+              : "The other device went quiet. We will continue as soon as it is back."
+          }
+        />
       )}
       {state.direct === "stuck" && (
         <>

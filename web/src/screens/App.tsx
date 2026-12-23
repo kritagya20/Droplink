@@ -12,6 +12,7 @@ import { HostScreen } from "./HostScreen";
 import { LeaveButton } from "./LeaveButton";
 import { isMoving, lossOnLeave } from "./leaving";
 import { LineStatus } from "./LineStatus";
+import { ServerLoader } from "./Loader";
 import { PairedScreen } from "./PairedScreen";
 import { problemWith, useDrop } from "./pickFile";
 import { Questions } from "./Questions";
@@ -157,11 +158,7 @@ function ActiveScreen({ state, session, problem, onFiles, savedUrl, onSaved }: A
     case "connecting":
       return (
         <View name="connecting" title="One moment">
-          <p className="lead" role="status" data-testid="connecting__status_text">
-            {state.slow
-              ? "Our server was asleep and is waking up. That can take a minute, but only the first time."
-              : "Setting things up…"}
-          </p>
+          <ServerLoader slow={state.slow} />
           <button type="button" data-testid="connecting__cancel_btn" onClick={leave}>
             Cancel
           </button>

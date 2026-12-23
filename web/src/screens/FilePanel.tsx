@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { extensionOf } from "../transfer/fileName";
 import type { Outcome, ReceivedFile, Slot, Transfer, TransferState } from "../transfer/transfer";
 import { FileCard } from "./FileCard";
+import { Loader } from "./Loader";
 import { FileButton } from "./pickFile";
 import { sizeText } from "./sizeText";
 import { addSample, timeLeft, type Sample } from "./timeLeft";
@@ -122,9 +123,7 @@ function Current({ slot, transfer, replacesFile }: { slot: Slot; transfer: Trans
       return (
         <div className="block" data-testid="file__current_section">
           <FileCard name={slot.name} size={slot.size} />
-          <p role="status" data-testid="file__step_text">
-            {stepTexts[slot.kind]}
-          </p>
+          <Loader text={stepTexts[slot.kind]} testId="file__step_text" />
           {slot.kind !== "stopping" && cancel}
         </div>
       );

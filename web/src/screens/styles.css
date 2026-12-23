@@ -796,6 +796,57 @@ label {
   white-space: nowrap;
 }
 
+/* Waiting: a string that is plucked again and again. */
+.loader {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  max-width: 44ch;
+  font-size: var(--lead);
+  line-height: 1.45;
+}
+
+.pluck {
+  flex: none;
+  width: 3.5rem;
+  overflow: visible;
+}
+
+.pluck circle {
+  fill: var(--ink);
+}
+
+.pluck path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  transform-origin: 28px 12px;
+  animation: pluck 1.4s linear infinite;
+}
+
+.loaderLine {
+  white-space: nowrap;
+  animation: appear 0.3s ease-out;
+}
+
+/* Swings to the other side a little less each time, until it is pulled again. */
+@keyframes pluck {
+  0% { transform: scaleY(0); }
+  12% { transform: scaleY(1); }
+  24% { transform: scaleY(-0.8); }
+  36% { transform: scaleY(0.6); }
+  48% { transform: scaleY(-0.42); }
+  60% { transform: scaleY(0.27); }
+  72% { transform: scaleY(-0.14); }
+  84%, 100% { transform: scaleY(0); }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
 .number {
   margin: 0.5rem 0 1.25rem;
   font: 800 clamp(5rem, 22vw, 8rem) / 1 var(--display);
@@ -1023,6 +1074,7 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 
   button:active:not(:disabled),
